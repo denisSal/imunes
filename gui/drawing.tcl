@@ -62,17 +62,10 @@ proc refreshToolBarNodes {} {
 #   Redraws all the objects on the current canvas.
 #****
 proc redrawAll {} {
-	global background sizex sizey
 	global main_canvas_elem changed
 
 	set zoom [getActiveOption "zoom"]
 	.bottom.zoom config -text "zoom [expr {int($zoom * 100)}]%"
-	set e_sizex [expr {int($sizex * $zoom)}]
-	set e_sizey [expr {int($sizey * $zoom)}]
-	set border 28
-	$main_canvas_elem configure -scrollregion \
-		"-$border -$border [expr {$e_sizex + $border}] \
-		[expr {$e_sizey + $border}]"
 
 	$main_canvas_elem delete all
 	drawCanvasContent
@@ -2124,7 +2117,7 @@ proc resetCanvasView {} {
 #   * dir -- zoom direction (up or down) or an explicit zoom factor
 #****
 proc zoomCanvas { dir { view_position {} } } {
-	global zoom_stops main_canvas_elem sizex sizey
+	global zoom_stops main_canvas_elem
 	global autorearrange_enabled
 
 	set zoom [getActiveOption "zoom"]
@@ -2176,32 +2169,19 @@ proc zoomCanvas { dir { view_position {} } } {
 	}
 
 	if { $view_position == {} } {
-		set wx [winfo width $main_canvas_elem]
-		set wy [winfo height $main_canvas_elem]
-		set view_position "[expr $wx/2] [expr $wy/2]"
+		lassign [getViewPan] oldx oldy
+	} else {
+		lassign [viewToCanvasCoords $view_position] oldx oldy
 	}
 
-	lassign [viewToCanvasCoords $view_position] oldx oldy
 	setGlobalOption "zoom" $newzoom
 	set newzoom [getActiveOption "zoom"]
+	set scale [expr {$newzoom / double($zoom)}]
+	set dx [expr {round($oldx * (1.0 - $scale))}]
+	set dy [expr {round($oldy * (1.0 - $scale))}]
 
-	# update scrollregion without redrawing
-	set border 28
-	set e_sizex [expr { int($sizex * $newzoom) }]
-	set e_sizey [expr { int($sizey * $newzoom) }]
-
-	$main_canvas_elem configure -scrollregion \
-		"-$border -$border [expr { $e_sizex + $border }] \
-		[expr { $e_sizey + $border }]"
-
-	lassign [viewToCanvasCoords $view_position] newx newy
-	set scale [expr { $newzoom / double($zoom) }]
-	set dx [expr { round($oldx * $scale - $newx) }]
-	set dy [expr { round($oldy * $scale - $newy) }]
-
-	lassign [$main_canvas_elem cget -scrollregion] x0 y0 x1 y1
-	$main_canvas_elem xview moveto [expr { [lindex [$main_canvas_elem xview] 0] + $dx / double($x1 - $x0) }]
-	$main_canvas_elem yview moveto [expr { [lindex [$main_canvas_elem yview] 0] + $dy / double($y1 - $y0) }]
+	$main_canvas_elem scan mark 0 0
+	$main_canvas_elem scan dragto $dx $dy 1
 
 	redrawAll
 
@@ -2223,6 +2203,15 @@ proc viewToCanvasCoords { view_position } {
 	set y [expr { int([$main_canvas_elem canvasy $vy]) }]
 
 	return "$x $y"
+}
+
+proc getViewPan {} {
+	global main_canvas_elem
+
+	set wx [winfo width $main_canvas_elem]
+	set wy [winfo height $main_canvas_elem]
+
+	return [viewToCanvasCoords "[expr $wx/2] [expr $wy/2]"]
 }
 
 #****f* drawing.tcl/drawGradientCircle

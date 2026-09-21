@@ -1205,9 +1205,7 @@ set main_canvas_elem [canvas $mf.canvas_elem \
 	-bd 0 \
 	-relief sunken \
 	-highlightthickness 0 \
-	-background white \
-	-xscrollcommand "$mf.hframe.scroll set" \
-	-yscrollcommand "$mf.vframe.scroll set"]
+	-background white]
 
 canvas $mf.hframe.t \
 	-width 160 \
@@ -1252,26 +1250,9 @@ bind $mf.hframe.t <5> {
 	switchCanvas next
 }
 
-set tmp_command [list apply {
-	{ dir args } {
-		global main_canvas_elem
-
-		$main_canvas_elem $dir {*}$args
-		redrawGrid
-	}
-} \
-	""
-]
-
-ttk::scrollbar $mf.hframe.scroll -orient horiz \
-	-command [lreplace $tmp_command end end xview]
-ttk::scrollbar $mf.vframe.scroll \
-	-command [lreplace $tmp_command end end yview]
 ttk::scrollbar $mf.hframe.ts -orient horiz -command ".panwin.f1.hframe.t xview"
 pack $mf.hframe.ts -side left -padx 0 -pady 0
 pack $mf.hframe.t -side left -padx 0 -pady 0 -fill both -expand true
-pack $mf.hframe.scroll -side left -padx 0 -pady 0 -fill both -expand true
-pack $mf.vframe.scroll -side top -padx 0 -pady 0 -fill both -expand true
 pack $mf.grid -expand yes -fill both -padx 1 -pady 1
 grid rowconfig $mf.grid 0 -weight 1 -minsize 0
 grid columnconfig $mf.grid 0 -weight 1 -minsize 0
