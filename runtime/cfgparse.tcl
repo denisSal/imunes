@@ -53,7 +53,7 @@
 proc loadCfgLegacy { cfg } {
 	global show_interface_names show_node_labels show_link_labels
 	global show_interface_ipv4 show_interface_ipv6
-	global show_background_image show_grid show_annotations
+	global show_grid show_annotations
 	global icon_size
 	global auto_etc_hosts
 	global execMode all_modules_list gui
@@ -812,6 +812,7 @@ proc loadCfgLegacy { cfg } {
 							lappend $object "size {$value}"
 						}
 						bkgImage {
+							cfgUnset $dict_object $object $field
 							cfgSet $dict_object $object "bkg_image" $value
 							lappend $object "bkgImage {$value}"
 						}
@@ -860,12 +861,8 @@ proc loadCfgLegacy { cfg } {
 							setGlobalOption "show_link_labels" $show_link_labels
 						}
 						background_images {
-							if { $value == "no" } {
-								set show_background_image 0
-							} elseif { $value == "yes" } {
-								set show_background_image 1
-							}
-							setGlobalOption "show_background_image" $show_background_image
+							# Keep visibility until the GUI converts backgrounds to annotations.
+							setOption_gui "show_background_image" [expr { $value == "yes" }]
 						}
 						annotations {
 							if { $value == "no" } {
