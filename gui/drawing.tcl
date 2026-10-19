@@ -2462,3 +2462,10 @@ proc imageResize { image_obj width height { percent "" } } {
 
 	return $resized_image
 }
+
+proc printCoordinates { x y } {
+	set zoom [getActiveOption "zoom"]
+	lassign [lmap coord [viewToCanvasCoords "$x $y"] {expr { int($coord / $zoom) }}] x y
+
+	statusLineGUI "$x $y" "#777777" 1
+}
