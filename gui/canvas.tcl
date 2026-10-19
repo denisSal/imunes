@@ -842,7 +842,7 @@ proc resizeCanvasApply { w } {
 }
 
 proc snapCanvasNodesToGrid {} {
-	global main_canvas_elem changed sizex sizey
+	global main_canvas_elem changed
 
 	set zoom [getActiveOption "zoom"]
 
@@ -855,9 +855,7 @@ proc snapCanvasNodesToGrid {} {
 		set orig_y [expr { $view_y / $zoom }]
 
 		lassign [snapCoordsToGrid $orig_x $orig_y] x y
-		if { $x < 0 || $y < 0 || $x > $sizex || $y > $sizey } {
-			set regular false
-		} elseif { $orig_x != $x || $orig_y != $y } {
+		if { $orig_x != $x || $orig_y != $y } {
 			lassign [getNodeCoords $node_id] orig_x orig_y
 
 			set dx [expr { $x - $orig_x }]
@@ -867,9 +865,7 @@ proc snapCanvasNodesToGrid {} {
 			set lx [expr { $orig_lx + $dx }]
 			set ly [expr { $orig_ly + $dy }]
 
-			if { $lx < 0 || $ly < 0 || $lx > $sizex || $ly > $sizey } {
-				set regular false
-			} elseif { "$orig_lx $orig_ly" != "$lx $ly" } {
+			if { "$orig_lx $orig_ly" != "$lx $ly" } {
 				#moving the nodelabel and selectbox assigned to the moving node
 
 				set view_dx [expr { int($dx / $zoom) }]

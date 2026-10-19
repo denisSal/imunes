@@ -1050,8 +1050,6 @@ proc button1 { x y button } {
 
 	if { $object_drawable } {
 		if { $active_tool ni "select link $all_annotation_types" } {
-			global newnode
-
 			# adding a new node
 			set node_id [newNode $active_tool]
 			if { $button == "ctrl" } {
@@ -1077,7 +1075,6 @@ proc button1 { x y button } {
 			$main_canvas_elem delete -withtags selectmark
 			selectNode [$main_canvas_elem find withtag "node && $node_id"]
 
-			set newnode $node_id
 			set changed 1
 		} elseif {
 			$active_tool == "select" &&
@@ -1417,10 +1414,10 @@ proc button1-motion { x y } {
 proc button1-release { x y } {
 	global newlink curobj grid
 	global changed selectbox
-	global lastX lastY sizex sizey
+	global lastX lastY
 	global autorearrange_enabled
 	global resizemode resizeobj
-	global newnode main_canvas_elem
+	global main_canvas_elem
 	global all_annotation_types
 
 	set zoom [getActiveOption "zoom"]
@@ -1428,7 +1425,6 @@ proc button1-release { x y } {
 	set redolevel [getFromRunning "redolevel"]
 
 	set redrawNeeded 0
-	set outofbounds 0
 
 	set curobj_tags [$main_canvas_elem gettags $curobj]
 	set curtype [lindex $curobj_tags 0]
@@ -1465,8 +1461,6 @@ proc button1-release { x y } {
 	}
 
 	if { $changed == 1 } {
-		set regular true
-
 		set selected {}
 
 		# cannot select more non-pseudo labels
@@ -1481,9 +1475,7 @@ proc button1-release { x y } {
 			}
 
 			lassign [getNodeLabelCoords $node_id] orig_lx orig_ly
-			if { $lx < 0 || $ly < 0 || $lx > $sizex || $ly > $sizey } {
-				set regular false
-			} elseif { "$orig_lx $orig_ly" != "$lx $ly" } {
+			if { "$orig_lx $orig_ly" != "$lx $ly" } {
 				setNodeLabelCoords $node_id "$lx $ly"
 
 				if { [isPseudoNode $node_id] } {
@@ -1510,13 +1502,6 @@ proc button1-release { x y } {
 					set py [expr { ($oy1 + $oy2) / (2.0 * $zoom) }]
 
 					lassign [snapCoordsToGrid $px $py] px py
-					if { $px < 0 || $px > $sizex || $py < 0 || $py > $sizey } {
-						set outofbounds 1
-					}
-
-					set px [expr { max(0, min($sizex, int($px))) }]
-					set py [expr { max(0, min($sizey, int($py))) }]
-
 					setPoint_gui $node_id "$px $py"
 
 					set link_id [lindex [$main_canvas_elem gettags $img] 2]
@@ -1538,263 +1523,61 @@ proc button1-release { x y } {
 				} {
 					lassign [snapCoordsToGrid $x $y] x y
 					lassign [getNodeCoords $node_id] orig_x orig_y
-					if { $x < 0 || $y < 0 || $x > $sizex || $y > $sizey } {
-						set regular false
-					} elseif { "$orig_x $orig_y" != "$x $y" } {
+					if { "$orig_x $orig_y" != "$x $y" } {
 						set dx [expr { $x - $orig_x }]
 						set dy [expr { $y - $orig_y }]
 
-						lassign [getNodeLabelCoords $node_id] orig_lx orig_ly
-						set lx [expr { $orig_lx + $dx }]
-						set ly [expr { $orig_ly + $dy }]
-
-						if { $lx < 0 || $ly < 0 || $lx > $sizex || $ly > $sizey } {
-							set regular false
-						} else {
-							setNodeCoords $node_id "$x $y"
-							setNodeLabelCoords $node_id "$lx $ly"
-						}
+						lassign [getNodeLabelCoords $node_id] lx ly
+						setNodeCoords $node_id "$x $y"
+						setNodeLabelCoords $node_id [list [expr { $lx + $dx }] [expr { $ly + $dy }]]
 					}
 				}
 
-				if { [lindex [$main_canvas_elem gettags $node_id] 0] == "oval" } {
-					lassign [$main_canvas_elem coords [lindex [$main_canvas_elem gettags $node_id] 1]] x1 y1 x2 y2
-					set x1 [expr {$x1 / $zoom}]
-					set y1 [expr {$y1 / $zoom}]
-					set x2 [expr {$x2 / $zoom}]
-					set y2 [expr {$y2 / $zoom}]
-
-					if { $x1 < 0 } {
-						set x2 [expr {$x2-$x1}]
-						set x1 0
-						set outofbounds 1
-					}
-					if { $y1 < 0 } {
-						set y2 [expr {$y2-$y1}]
-						set y1 0
-						set outofbounds 1
-					}
-					if { $x2 > $sizex } {
-						set x1 [expr {$x1-($x2-$sizex)}]
-						set x2 $sizex
-						set outofbounds 1
-					}
-					if { $y2 > $sizey } {
-						set y1 [expr {$y1-($y2-$sizey)}]
-						set y2 $sizey
-						set outofbounds 1
-					}
-
-					setAnnotationCoords $node_id "$x1 $y1 $x2 $y2"
+				if { [lindex [$main_canvas_elem gettags $img] 0] ni $all_annotation_types || [getAnnotationLocked $node_id] } {
+					continue
 				}
 
-				if { [lindex [$main_canvas_elem gettags $node_id] 0] == "rectangle" } {
-					set coordinates [$main_canvas_elem coords [lindex [$main_canvas_elem gettags $node_id] 1]]
-					set x1 [expr {[lindex $coordinates 0] / $zoom}]
-					set y1 [expr {[lindex $coordinates 1] / $zoom}]
-					set x2 [expr {[lindex $coordinates 6] / $zoom}]
-					set y2 [expr {[lindex $coordinates 13] / $zoom}]
-
-					if { $x1 < 0 } {
-						set x2 [expr {$x2-$x1}]
-						set x1 0
-						set outofbounds 1
-					}
-					if { $y1 < 0 } {
-						set y2 [expr {$y2-$y1}]
-						set y1 0
-						set outofbounds 1
-					}
-					if { $x2 > $sizex } {
-						set x1 [expr {$x1-($x2-$sizex)}]
-						set x2 $sizex
-						set outofbounds 1
-					}
-					if { $y2 > $sizey } {
-						set y1 [expr {$y1-($y2-$sizey)}]
-						set y2 $sizey
-						set outofbounds 1
-					}
-
-					setAnnotationCoords $node_id "$x1 $y1 $x2 $y2"
+				# Round the displacement once so all vertices move together across zero.
+				set coords [getAnnotationCoords $node_id]
+				lassign $coords x1 y1
+				set dx [expr { round($x - $x1) }]
+				set dy [expr { round($y - $y1) }]
+				set moved {}
+				foreach {ax ay} $coords {
+					lappend moved [expr { $ax + $dx }] [expr { $ay + $dy }]
 				}
 
-				if { [lindex [$main_canvas_elem gettags $node_id] 0] == "freeform" } {
-					lassign [$main_canvas_elem bbox "selectmark && $node_id"] x1 y1 x2 y2
-					set shiftx 0
-					set shifty 0
-
-					if { $x1 < 0 } {
-						set shiftx [expr -$x1]
-						set outofbounds 1
-					}
-					if { $y1 < 0 } {
-						set shifty [expr -$y1]
-						set outofbounds 1
-					}
-					if { $x2 > $sizex * $zoom } {
-						set shiftx [expr $sizex * $zoom - $x2]
-						set outofbounds 1
-					}
-					if { $y2 > $sizey * $zoom } {
-						set shifty [expr $sizey * $zoom - $y2]
-						set outofbounds 1
-					}
-
-					if { $shiftx == 0 && $shifty == 0 } {
-						set newcoords [$main_canvas_elem coords [lindex [$main_canvas_elem gettags $node_id] 1]]
-					} else {
-						set coordinates [$main_canvas_elem coords [lindex [$main_canvas_elem gettags $node_id] 1]]
-						set l [expr {[llength $coordinates]-1}]
-						set i 0
-
-						set newcoords {}
-						while { $i <= $l } {
-							set f1 [expr {[lindex $coordinates $i]}]
-							set g1 [expr {[lindex $coordinates $i+1]}]
-							set xx1 [expr $f1+$shiftx]
-							set yy1 [expr $g1+$shifty]
-
-							lappend newcoords $xx1 $yy1
-							set i [expr {$i+2}]
-						}
-
-						set newcoords [lmap n $newcoords {expr { int($n / $zoom) }}]
-					}
-
-					setAnnotationCoords $node_id $newcoords
-				}
-
-				if { [lindex [$main_canvas_elem gettags $node_id] 0] in "text text_bg_rectangle" } {
-					lassign [$main_canvas_elem bbox "text && $node_id"] bx1 by1 bx2 by2
-					set bx1 [expr {$bx1 / $zoom}]
-					set by1 [expr {$by1 / $zoom}]
-					set bx2 [expr {$bx2 / $zoom}]
-					set by2 [expr {$by2 / $zoom}]
-					set width [expr { int($bx2 - $bx1) }]
-					set height [expr { int($by2 - $by1) }]
-
-					# background has 1px padding
-					set padding 1
-
-					set outofbounds 0
-					if { $bx1 - $padding < 0 } {
-						set bx1 $padding
-						set outofbounds 1
-					}
-					if { $by1 - $padding < 0 } {
-						set by1 $padding
-						set outofbounds 1
-					}
-					if { $bx2 + $padding > $sizex } {
-						set bx1 [expr { $sizex - $width - $padding + 1 }]
-						set outofbounds 1
-					}
-					if { $by2 + $padding > $sizey } {
-						set by1 [expr { $sizey - $height - $padding + 1 }]
-						set outofbounds 1
-					}
-
-					set x1 [expr { $bx1 + 1 }]
-					set y1 [expr { $by1 + $height / 2 }]
-
-					setAnnotationCoords $node_id "$x1 $y1"
-				}
-
-				if { [lindex [$main_canvas_elem gettags $node_id] 0] == "image" } {
-					lassign [$main_canvas_elem coords [lindex [$main_canvas_elem gettags $node_id] 1]] x1 y1
-					set x1 [expr { round($x1 / $zoom) }]
-					set y1 [expr { round($y1 / $zoom) }]
-
-					lassign [getAnnotationCoords $node_id] ox1 oy1 ox2 oy2
-					set dx [expr {$ox2 - $ox1}]
-					set dy [expr {$oy2 - $oy1}]
-
-					set x2 [expr {$x1 + $dx}]
-					set y2 [expr {$y1 + $dy}]
-
-					if { $x1 < 0 } {
-						set x2 [expr {$x2-$x1}]
-						set x1 0
-						set outofbounds 1
-					}
-					if { $y1 < 0 } {
-						set y2 [expr {$y2-$y1}]
-						set y1 0
-						set outofbounds 1
-					}
-					if { $x2 > $sizex } {
-						set x1 [expr {$x1-($x2-$sizex)}]
-						set x2 $sizex
-						set outofbounds 1
-					}
-					if { $y2 > $sizey } {
-						set y1 [expr {$y1-($y2-$sizey)}]
-						set y2 $sizey
-						set outofbounds 1
-					}
-
-					setAnnotationCoords $node_id "$x1 $y1 $x2 $y2"
-				}
-
-				$main_canvas_elem addtag need_redraw withtag "link && $node_id"
-				set changed 1
+				setAnnotationCoords $node_id $moved
 			} ;# end of: foreach img selected
 		}
 
-		if { $outofbounds } {
-			updateUndoLog
-			redrawAll
+		updateUndoLog
+		redrawAll
 
-			if { $active_tool == "select" } {
-				selectNodes $selected
-			}
+		if { $active_tool == "select" } {
+			selectNodes $selected
 		}
 
-		if { $regular == "true" } {
-			if { [getFromRunning "stop_sched"] } {
-				redeployCfg
+		if { [getFromRunning "stop_sched"] } {
+			redeployCfg
+		}
+
+		foreach img [$main_canvas_elem find withtag "node && selected"] {
+			set node_id [lindex [$main_canvas_elem gettags $img] 1]
+			drawNode $node_id
+			selectNode [$main_canvas_elem find withtag "node && $node_id"]
+		}
+
+		foreach link_id [$main_canvas_elem find withtag "link && need_redraw"] {
+			redrawLink [lindex [$main_canvas_elem gettags $link_id] 1]
+			updateLinkLabel [lindex [$main_canvas_elem gettags $link_id] 1]
+		}
+
+		foreach point_id [selectedPoints] {
+			set obj [$main_canvas_elem find withtag "point && $point_id"]
+			if { $obj != "" } {
+				selectNode $obj
 			}
-
-			foreach img [$main_canvas_elem find withtag "node && selected"] {
-				set node_id [lindex [$main_canvas_elem gettags $img] 1]
-				drawNode $node_id
-				selectNode [$main_canvas_elem find withtag "node && $node_id"]
-			}
-
-			foreach link_id [$main_canvas_elem find withtag "link && need_redraw"] {
-				redrawLink [lindex [$main_canvas_elem gettags $link_id] 1]
-				updateLinkLabel [lindex [$main_canvas_elem gettags $link_id] 1]
-			}
-
-			foreach point_id [selectedPoints] {
-				set obj [$main_canvas_elem find withtag "point && $point_id"]
-				if { $obj != "" } {
-					selectNode $obj
-				}
-			}
-		} else {
-			if { $newnode != "" } {
-				removeNode $newnode
-			}
-
-			set save_point_change 0
-			if { ! $outofbounds && [llength [selectedPoints]] > 0 } {
-				set save_point_change 1
-			}
-
-			$main_canvas_elem config -cursor watch
-			statusLineGUI ""
-
-			redrawAll
-
-			if { $active_tool == "select" } {
-				selectNodes $selected
-			}
-
-			# redrawAll resets 'changed', so restore it when point coordinates
-			# still need to be recorded.
-			set changed $save_point_change
 		}
 
 		$main_canvas_elem dtag link need_redraw
@@ -1848,27 +1631,12 @@ proc button1-release { x y } {
 			set zx1 [expr { int($x1 / $zoom) }]
 			set zy1 [expr { int($y1 / $zoom) }]
 
-			if { $zx < 0 } {
-				set zx 0
-			}
-			if { $zy < 0 } {
-				set zy 0
-			}
-			if { $zx1 > $sizex } {
-				set zx1 $sizex
-			}
-			if { $zy1 > $sizey } {
-				set zy1 $sizey
-			}
-
 			setAnnotationCoords $resizeobj "$zx $zy $zx1 $zy1"
 			set redrawNeeded 1
 			set resizemode false
 			set changed 1
 		}
 	}
-
-	set newnode ""
 
 	updateUndoLog
 
