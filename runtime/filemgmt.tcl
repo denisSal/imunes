@@ -199,8 +199,7 @@ proc switchProject { { project "" } } {
 	setOperMode [getFromRunning "oper_mode"]
 	if { $gui } {
 		applyOptionsToGUI
-		switchCanvas none
-		restoreCanvasPan [getFromRunning_gui "curcanvas"]
+		switchCanvas none 1
 		updateProjectMenu
 		refreshToolBarNodes
 		setWmTitle [getFromRunning "current_file"]
@@ -305,8 +304,7 @@ proc openFile { { no_recent "" } } {
 		set gui_node_list [dict keys [cfgGet "gui" "nodes"]]
 		set annotation_list [getFromRunning_gui "annotation_list"]
 
-		switchCanvas none
-		restoreCanvasPan [getFromRunning_gui "curcanvas"]
+		switchCanvas none 1
 
 		set node_list [getFromRunning "node_list"]
 		foreach gui_node_id $gui_node_list {
