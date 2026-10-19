@@ -115,17 +115,13 @@ for { set i 3 } { $i <= 24 } { incr i } {
 #   * new_nodes -- created nodes
 #****
 proc newNodes { node_num } {
-	global sizex sizey
-
 	set active_tool [getActiveTool]
 	set new_nodes {}
 	set spacing 120
 	set r [expr { $node_num > 1 ? $spacing / (2 * sin(acos(-1) / $node_num)) : 0 }]
 
-	set x0 [expr {$sizex / 2}]
-	set y0 [expr {$sizey / 2}]
-	set margin 48
-	set r [expr { min($r, max(0, min($x0, $y0) - $margin)) }]
+	set zoom [getActiveOption "zoom"]
+	lassign [lmap coord [getViewPan] {expr { $coord / double($zoom) }}] x0 y0
 
 	set twopidivn [expr {acos(0) * 4 / $node_num}]
 	if { $active_tool == "router" } {

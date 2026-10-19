@@ -601,50 +601,8 @@ proc moveToCanvas { canvas_id } {
 
 	set curcanvas [getFromRunning_gui "curcanvas"]
 
-	lassign [getCanvasSize $canvas_id] max_x max_y
-
 	set selected_nodes [selectedNodes]
 	foreach node_id $selected_nodes {
-		set type [getNodeType $node_id]
-
-		lassign [getNodeCoords $node_id] node_x node_y
-		if { $node_x > $max_x } {
-			global ${type}_iconwidth
-
-			set new_x [expr $max_x - [set $type\_iconwidth]/2]
-		} else {
-			set new_x $node_x
-		}
-
-		if { $node_y > $max_y } {
-			global ${type}_iconheight
-
-			set new_y [expr $max_y - [set $type\_iconheight]/2]
-		} else {
-			set new_y $node_y
-		}
-
-		if { "$new_x $new_y" != "$node_x $node_y" } {
-			setNodeCoords $node_id [snapCoordsToGrid $new_x $new_y]
-		}
-
-		lassign [getNodeLabelCoords $node_id] lnode_x lnode_y
-		if { $lnode_x > $max_x } {
-			set lnew_x $max_x
-		} else {
-			set lnew_x $lnode_x
-		}
-
-		if { $lnode_y > $max_y } {
-			set lnew_y $max_y
-		} else {
-			set lnew_y $lnode_y
-		}
-
-		if { "$lnew_x $lnew_y" != "$lnode_x $lnode_y" } {
-			setNodeLabelCoords $node_id "$lnew_x $lnew_y"
-		}
-
 		setNodeCanvas $node_id $canvas_id
 		set changed 1
 	}
@@ -655,7 +613,6 @@ proc moveToCanvas { canvas_id } {
 			continue
 		}
 
-		# TODO: skip if annotation does not fit to new canvas
 		setAnnotationCanvas $node_id $canvas_id
 
 		setCanvasAnnotationOrder $curcanvas [removeFromList [getCanvasAnnotationOrder $curcanvas] $node_id]

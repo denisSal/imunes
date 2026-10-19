@@ -152,7 +152,6 @@ proc copySelection {} {
 #   Pastes nodes from clipboard.
 #****
 proc paste {} {
-	global sizex sizey
 	global changed copypaste_list cutNodes copypaste_nodes
 
 	if { [getFromRunning "oper_mode"] == "exec" } {
@@ -234,12 +233,8 @@ proc paste {} {
 	}
 
 	#
-	# Remap interface peerings to match new node names and
-	# adjust node positions so that all fit in the target canvas
+	# Remap interface peerings to match new node names
 	#
-	set delta 128
-	set curx [expr $delta / 2]
-	set cury [expr $delta / 2]
 	foreach node_orig $clipboard_node_list {
 		set new_node_id $node_map($node_orig)
 
@@ -286,18 +281,6 @@ proc paste {} {
 
 		setNodeCanvas $new_node_id $curcanvas
 		setNodeLabel $new_node_id [getNodeName $new_node_id]
-
-		set nodecoords [getNodeCoords $new_node_id]
-		if { [lindex $nodecoords 0] >= $sizex || [lindex $nodecoords 1] >= $sizey } {
-			setNodeCoords $new_node_id "$curx $cury"
-			setNodeLabelCoords $new_node_id "$curx [expr $cury + $delta / 4]"
-
-			incr curx $delta
-			if { $curx > $sizex } {
-				incr cury $delta
-				set curx [expr $delta / 2]
-			}
-		}
 	}
 
 	# Paste links from the clipboard and rename them on the fly
