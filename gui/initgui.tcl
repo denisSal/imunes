@@ -69,8 +69,6 @@
 #    * grid -- control variable representing grid distance. All new elements on
 #      the canvas are snaped to grid. Default value is 24.
 #    * grid_coord_visible -- list of reasons why the grid is visible
-#    * sizex -- X size of the canvas.
-#    * sizey -- Y size of the canvas.
 #    * curcanvas -- the value of the current canvas.
 #    * autorearrange_enabled -- control variable indicating is
 #      autorearrange enabled.
@@ -438,8 +436,6 @@ set tmp_command {
 .menubar.canvas add command -label "Delete" -underline 0 \
 	-accelerator "Ctrl+W" -command $tmp_command
 bind . <Control-w> $tmp_command
-.menubar.canvas add separator
-.menubar.canvas add command -label "Resize" -underline 2 -command resizeCanvasPopup
 
 .menubar.canvas add separator
 .menubar.canvas add command -label "Previous" -accelerator "PgUp" \

@@ -1897,8 +1897,6 @@ proc rearrange { mode } {
 #   previus, next -- next, first -- first, last -- last.
 #****
 proc switchCanvas { direction { restore_pan 0 } } {
-	global sizex sizey
-
 	set curcanvas [getFromRunning_gui "curcanvas"]
 	set previous_canvas $curcanvas
 	set canvas_list [getFromRunning_gui "canvas_list"]
@@ -1979,9 +1977,6 @@ proc switchCanvas { direction { restore_pan 0 } } {
 	if { $rborder > $rmargin } {
 		.panwin.f1.hframe.t xview moveto [expr {1.0 * ($rborder - $width + 10) / $x}]
 	}
-
-	set sizex [lindex [getCanvasSize $curcanvas] 0]
-	set sizey [lindex [getCanvasSize $curcanvas] 1]
 
 	# Unpositioned nodes use the view center during the first draw.
 	if { $restore_pan || $curcanvas != $previous_canvas } {
