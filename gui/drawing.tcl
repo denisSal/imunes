@@ -205,7 +205,7 @@ proc drawNode { node_id } {
 	set zoom [getActiveOption "zoom"]
 	lassign [lmap coord [getNodeCoords $node_id] {expr $coord * $zoom}] x y
 	if { $x == "" || $y == "" } {
-		lassign [getCanvasSize [getFromRunning "curcanvas"]] cx cy
+		lassign {900 620} cx cy
 		set x [expr round(rand()*($cx - $cx/3) + $cx/6)]
 		set y [expr round(rand()*($cy - $cy/3) + $cy/6)]
 		setNodeCoords $node_id "[expr {$x / $zoom}] [expr {$y / $zoom}]"
