@@ -1723,7 +1723,7 @@ proc selectZoomPopupMenu { x y } {
 #   rearranged.
 #****
 proc rearrange { mode } {
-	global autorearrange_enabled sizex sizey main_canvas_elem
+	global autorearrange_enabled main_canvas_elem
 
 	set curcanvas [getFromRunning_gui "curcanvas"]
 	set zoom [getActiveOption "zoom"]
@@ -1761,31 +1761,8 @@ proc rearrange { mode } {
 			set x_t($node_id) $x
 			set y_t($node_id) $y
 
-			if { $x > 0 } {
-				set fx [expr {1000 / ($x * $x + 100)}]
-			} else {
-				set fx 10
-			}
-			set dx [expr {$sizex - $x}]
-			if { $dx > 0 } {
-				set fx [expr {$fx - 1000 / ($dx * $dx + 100)}]
-			} else {
-				set fx [expr {$fx - 10}]
-			}
-
-			if { $y > 0 } {
-				set fy [expr {1000 / ($y * $y + 100)}]
-			} else {
-				set fy 10
-			}
-			set dy [expr {$sizey - $y}]
-			if { $dy > 0 } {
-				set fy [expr {$fy - 1000 / ($dy * $dy + 100)}]
-			} else {
-				set fy [expr {$fy - 10}]
-			}
-			set fx_t($node_id) $fx
-			set fy_t($node_id) $fy
+			set fx_t($node_id) 0
+			set fy_t($node_id) 0
 		}
 
 		foreach obj $objects {
