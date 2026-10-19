@@ -310,10 +310,11 @@ proc drawNode { node_id } {
 	set zoom [getActiveOption "zoom"]
 	lassign [getNodeCoords $node_id] x y
 	if { $x == "" || $y == "" } {
-		lassign [getCanvasSize [getFromRunning_gui "curcanvas"]] cx cy
-		set x [expr round(rand()*($cx - $cx/3) + $cx/6)]
-		set y [expr round(rand()*($cy - $cy/3) + $cy/6)]
-		setNodeCoords $node_id "$x $y"
+		lassign [getViewPan] cx cy
+		set x [expr {$cx + (rand() - 0.5) * [winfo width $main_canvas_elem] * 2 / 3}]
+		set y [expr {$cy + (rand() - 0.5) * [winfo height $main_canvas_elem] * 2 / 3}]
+		setNodeCoords $node_id [list [expr {$x / $zoom}] [expr {$y / $zoom}]]
+		lassign [getNodeCoords $node_id] x y
 
 		# To calculate label distance we take into account the normal icon
 		# height
@@ -1895,7 +1896,7 @@ proc rearrange { mode } {
 #   * direction -- the direction of switching canvas. Can be: prev --
 #   previus, next -- next, first -- first, last -- last.
 #****
-proc switchCanvas { direction } {
+proc switchCanvas { direction { restore_pan 0 } } {
 	global sizex sizey
 
 	set curcanvas [getFromRunning_gui "curcanvas"]
@@ -1982,11 +1983,12 @@ proc switchCanvas { direction } {
 	set sizex [lindex [getCanvasSize $curcanvas] 0]
 	set sizey [lindex [getCanvasSize $curcanvas] 1]
 
-	redrawAll
-
-	if { $curcanvas != $previous_canvas } {
+	# Unpositioned nodes use the view center during the first draw.
+	if { $restore_pan || $curcanvas != $previous_canvas } {
 		restoreCanvasPan $curcanvas
 	}
+
+	redrawAll
 }
 
 proc getCanvasPanAtZoom { canvas_id zoom } {
@@ -2026,8 +2028,6 @@ proc restoreCanvasPan { canvas_id } {
 	set dy [expr { round([$main_canvas_elem canvasy 0] - $pan_y) }]
 	$main_canvas_elem scan mark 0 0
 	$main_canvas_elem scan dragto $dx $dy 1
-
-	redrawGrid
 }
 
 #****f* editor.tcl/animate
