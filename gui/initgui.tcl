@@ -1347,6 +1347,7 @@ $main_canvas_elem bind linklabel <Double-1> "linkConfigGUI {}"
 foreach annotation_type $all_annotation_types {
 	$main_canvas_elem bind $annotation_type <Double-1> "annotationConfigGUI"
 }
+$main_canvas_elem bind "text_bg_rectangle" <Double-1> "annotationConfigGUI"
 
 $main_canvas_elem bind text <KeyPress> "textInsert %A"
 $main_canvas_elem bind text <Return> "textInsert \\n"
