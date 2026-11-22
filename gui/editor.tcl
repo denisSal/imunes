@@ -791,8 +791,7 @@ proc bindEventsToTree {} {
 proc selectNodeFromTree { node_id } {
 	global main_canvas_elem
 
-	setToRunning_gui "curcanvas" [getNodeCanvas $node_id]
-	switchCanvas none
+	switchCanvas [getNodeCanvas $node_id]
 
 	$main_canvas_elem dtag node selected
 	$main_canvas_elem delete -withtags selectmark
@@ -814,8 +813,7 @@ proc selectLinkPeersFromTree { link_id } {
 	global main_canvas_elem
 
 	lassign [getLinkPeers $link_id] node1_id node2_id
-	setToRunning_gui "curcanvas" [getNodeCanvas $node1_id]
-	switchCanvas none
+	switchCanvas [getNodeCanvas $node1_id]
 
 	$main_canvas_elem dtag node selected
 	$main_canvas_elem delete -withtags selectmark

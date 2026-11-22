@@ -413,9 +413,7 @@ set tmp_command {
 	if { $curcanvas == "" } {
 		set curcanvas [lindex $canvas_list end]
 	}
-	setToRunning_gui "curcanvas" $curcanvas
-
-	switchCanvas none
+	switchCanvas $curcanvas
 	set changed 1
 	updateUndoLog
 }
@@ -1211,8 +1209,7 @@ bind $mf.hframe.t <1> {
 
 	set canvas [lindex [$mf.hframe.t gettags current] 1]
 	if { $canvas != "" && $canvas != [getFromRunning_gui "curcanvas"] } {
-		setToRunning_gui "curcanvas" $canvas
-		switchCanvas none
+		switchCanvas $canvas
 	}
 }
 
@@ -1222,8 +1219,7 @@ bind $mf.hframe.t <Double-1> {
 	set canvas [lindex [$mf.hframe.t gettags current] 1]
 	if { $canvas != "" } {
 		if { $canvas != [getFromRunning_gui "curcanvas"] } {
-			setToRunning_gui "curcanvas" $canvas
-			switchCanvas none
+			switchCanvas $canvas
 		} else {
 			renameCanvasPopup
 		}
@@ -1312,8 +1308,7 @@ set tmp_command [list apply {
 			# Hyperlink to another canvas
 			#
 			set mirror_node [getNodeMirror $node_id]
-			setToRunning_gui "curcanvas" [getNodeCanvas $mirror_node]
-			switchCanvas none
+			switchCanvas [getNodeCanvas $mirror_node]
 			after idle selectNodes [lindex [nodeFromPseudoNode $mirror_node] 0]
 
 			return

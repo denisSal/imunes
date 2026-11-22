@@ -1015,8 +1015,7 @@ proc printCanvasToFile { w entry } {
 		set file_id [file tempfile psname]
 
 		foreach canvas_id [getFromRunning_gui "canvas_list"] {
-			setToRunning_gui "curcanvas" $canvas_id
-			switchCanvas none
+			switchCanvas $canvas_id
 
 			set sizex [expr {[lindex [getCanvasSize $canvas_id] 0]}]
 			set sizey [expr {[lindex [getCanvasSize $canvas_id] 1]}]
@@ -1047,10 +1046,8 @@ proc printCanvasToFile { w entry } {
 	dict for {annotation_id font} $font_bkp {
 		setAnnotationFont $annotation_id $font
 	}
+	switchCanvas $start_canvas
 	setToRunning "modified" $modified_bkp
-
-	setToRunning_gui "curcanvas" $start_canvas
-	switchCanvas none
 
 	if { $msg == "" } {
 		destroy $w

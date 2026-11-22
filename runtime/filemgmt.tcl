@@ -263,6 +263,17 @@ proc openFile { { no_recent "" } } {
 
 			set autorearrange_enabled 1
 		}
+		set file_zoom [getOption_gui "zoom"]
+		if { ! [string is double -strict $file_zoom] || $file_zoom <= 0 || $file_zoom >= Inf } {
+			set file_zoom 1.0
+		}
+
+		foreach canvas_id $canvas_list {
+			if { [getCanvasProperty $canvas_id "pan"] != "" && [getCanvasProperty $canvas_id "pan_zoom"] == "" } {
+				cfgSet "gui" "canvases" $canvas_id "pan_zoom" $file_zoom
+			}
+		}
+
 		set canvas_id [getOption_gui "current_canvas"]
 		if { $canvas_id ni $canvas_list } {
 			set canvas_id [lindex $canvas_list 0]
@@ -520,6 +531,7 @@ proc openFile { { no_recent "" } } {
 		}
 
 		switchCanvas none
+		restoreCanvasPan [getFromRunning_gui "curcanvas"]
 
 		set node_list [getFromRunning "node_list"]
 		foreach gui_node_id $gui_node_list {
@@ -703,6 +715,7 @@ proc saveFile { selected_file } {
 			setOption_gui "current_canvas" $canvas_id
 		}
 
+		saveCanvasPan [getFromRunning_gui "curcanvas"]
 		saveCfgJson $current_file
 
 		statusLineGUI "Saved [file tail $current_file]"
