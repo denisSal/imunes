@@ -1884,9 +1884,10 @@ proc switchCanvas { direction } {
 	global sizex sizey
 
 	set curcanvas [getFromRunning_gui "curcanvas"]
+	set previous_canvas $curcanvas
 	set canvas_list [getFromRunning_gui "canvas_list"]
 
-	if { $curcanvas ni $canvas_list } {
+	if { $curcanvas ni $canvas_list && $direction ni $canvas_list } {
 		set direction prev
 	}
 
@@ -1914,6 +1915,15 @@ proc switchCanvas { direction } {
 		last {
 			set curcanvas [lindex $canvas_list end]
 		}
+		default {
+			if { $direction in $canvas_list } {
+				set curcanvas $direction
+			}
+		}
+	}
+
+	if { $curcanvas != $previous_canvas && $previous_canvas in $canvas_list } {
+		saveCanvasPan $previous_canvas
 	}
 
 	setToRunning_gui "curcanvas" $curcanvas
@@ -1958,6 +1968,51 @@ proc switchCanvas { direction } {
 	set sizey [lindex [getCanvasSize $curcanvas] 1]
 
 	redrawAll
+
+	if { $curcanvas != $previous_canvas } {
+		restoreCanvasPan $curcanvas
+	}
+}
+
+proc getCanvasPanAtZoom { canvas_id zoom } {
+	if { [scan [getCanvasProperty $canvas_id "pan"] "%d %d" pan_x pan_y] != 2 } {
+		return "0 0"
+	}
+
+	set saved_zoom [getCanvasProperty $canvas_id "pan_zoom"]
+	if { ! [string is double -strict $saved_zoom] || $saved_zoom <= 0 || $saved_zoom >= Inf } {
+		set saved_zoom 1.0
+	}
+
+	set scale [expr { $zoom / double($saved_zoom) }]
+
+	return [list [expr { round($pan_x * $scale)}] [expr {round($pan_y * $scale) }]]
+}
+
+proc saveCanvasPan { canvas_id } {
+	global main_canvas_elem
+
+	set pan [list [expr { round([$main_canvas_elem canvasx 0]) }] \
+		[expr { round([$main_canvas_elem canvasy 0]) }]]
+	set zoom [getActiveOption "zoom"]
+
+	if { $pan != [getCanvasPanAtZoom $canvas_id $zoom] } {
+		cfgSet "gui" "canvases" $canvas_id "pan" $pan
+		cfgSet "gui" "canvases" $canvas_id "pan_zoom" $zoom
+	}
+}
+
+proc restoreCanvasPan { canvas_id } {
+	global main_canvas_elem
+
+	lassign [getCanvasPanAtZoom $canvas_id [getActiveOption "zoom"]] pan_x pan_y
+
+	set dx [expr { round([$main_canvas_elem canvasx 0] - $pan_x) }]
+	set dy [expr { round([$main_canvas_elem canvasy 0] - $pan_y) }]
+	$main_canvas_elem scan mark 0 0
+	$main_canvas_elem scan dragto $dx $dy 1
+
+	redrawGrid
 }
 
 #****f* editor.tcl/animate

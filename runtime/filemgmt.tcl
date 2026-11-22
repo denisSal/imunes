@@ -87,6 +87,10 @@ proc newProject {} {
 	global CFG_VERSION
 	global gui
 
+	if { $gui && $curcfg in $cfg_list } {
+		saveCanvasPan [getFromRunning_gui "curcanvas"]
+	}
+
 	set curcfg [newObjectId $cfg_list "cfg"]
 	lappend cfg_list $curcfg
 
@@ -146,7 +150,9 @@ proc newProject {} {
 #   Updates current project menu.
 #****
 proc updateProjectMenu {} {
-	global curcfg cfg_list
+	global curcfg cfg_list menu_project
+
+	set menu_project $curcfg
 
 	.menubar.file delete 11 end
 	.menubar.file add separator
@@ -161,8 +167,8 @@ proc updateProjectMenu {} {
 		if { [getFromRunning "modified" $cfg] } {
 			set modified " *"
 		}
-		.menubar.file add checkbutton -label "$fname$modified" -variable curcfg \
-			-onvalue $cfg -command switchProject
+		.menubar.file add radiobutton -label "$fname$modified" -variable menu_project \
+			-value $cfg -command [list switchProject $cfg]
 	}
 }
 
@@ -170,22 +176,30 @@ proc updateProjectMenu {} {
 # NAME
 #   switchProject -- switch project
 # SYNOPSIS
-#   switchProject
+#   switchProject ?project?
 # FUNCTION
 #   This procedure is called when a project has been chosen in the file menu.
 #****
-proc switchProject {} {
+proc switchProject { { project "" } } {
 	global curcfg showTree gui
 
-	if { $curcfg == 0 } {
-		set curcfg "cfg0"
+	if { $project != "" } {
+		if { $project == $curcfg } {
+			return
+		}
+
+		if { $gui } {
+			saveCanvasPan [getFromRunning_gui "curcanvas"]
+		}
+
+		set curcfg $project
 	}
 
 	setOperMode [getFromRunning "oper_mode"]
 	if { $gui } {
 		applyOptionsToGUI
 		switchCanvas none
-		redrawAll
+		restoreCanvasPan [getFromRunning_gui "curcanvas"]
 		updateProjectMenu
 		refreshToolBarNodes
 		setWmTitle [getFromRunning "current_file"]
@@ -263,6 +277,17 @@ proc openFile { { no_recent "" } } {
 
 			set autorearrange_enabled 1
 		}
+		set file_zoom [getOption_gui "zoom"]
+		if { ! [string is double -strict $file_zoom] || $file_zoom <= 0 || $file_zoom >= Inf } {
+			set file_zoom 1.0
+		}
+
+		foreach canvas_id $canvas_list {
+			if { [getCanvasProperty $canvas_id "pan"] != "" && [getCanvasProperty $canvas_id "pan_zoom"] == "" } {
+				cfgSet "gui" "canvases" $canvas_id "pan_zoom" $file_zoom
+			}
+		}
+
 		set canvas_id [getOption_gui "current_canvas"]
 		if { $canvas_id ni $canvas_list } {
 			set canvas_id [lindex $canvas_list 0]
@@ -520,6 +545,7 @@ proc openFile { { no_recent "" } } {
 		}
 
 		switchCanvas none
+		restoreCanvasPan [getFromRunning_gui "curcanvas"]
 
 		set node_list [getFromRunning "node_list"]
 		foreach gui_node_id $gui_node_list {
@@ -703,6 +729,7 @@ proc saveFile { selected_file } {
 			setOption_gui "current_canvas" $canvas_id
 		}
 
+		saveCanvasPan [getFromRunning_gui "curcanvas"]
 		saveCfgJson $current_file
 
 		statusLineGUI "Saved [file tail $current_file]"
@@ -970,22 +997,10 @@ proc closeFile { { noprompt "" } } {
 			incr idx -1
 		}
 		set curcfg [lindex $cfg_list $idx]
-
-		if { $gui } {
-			setToRunning_gui "curcanvas" [lindex [getFromRunning_gui "canvas_list"] 0]
-			switchCanvas none
-			setToRunning "undolevel" 0
-			setToRunning "redolevel" 0
-			saveToUndoLevel 0
-		}
+		switchProject
 	} else {
 		newProject
 	}
-
-	if { $gui } {
-		updateProjectMenu
-	}
-	switchProject
 }
 
 #****f* filemgmt.tcl/readConfigFile
