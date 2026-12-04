@@ -1156,3 +1156,83 @@ proc xpos { tempfree x y width color } {
 	$main_canvas_elem coords $tempfree [concat $all_dots $x $y]
 	$main_canvas_elem itemconfigure $tempfree -fill $color -width $width -capstyle round
 }
+
+proc imageResize { image_obj width height } {
+	global hasIM winOS
+
+	set src_w [image width $image_obj]
+	set src_h [image height $image_obj]
+
+	if { $hasIM && ($src_w >= 128 || $src_h >= 128) } {
+		if { $winOS } {
+			# TODO: test
+			set magick "C:/Program Files/ImageMagick-7.1.1-Q16-HDRI/magick.exe"
+		} else {
+			set magick "magick"
+		}
+
+		# open pipe to ImageMagick
+		set pipe [open [list |$magick - -resize ${width}x${height}! png:-] r+]
+		fconfigure $pipe -translation binary -encoding binary
+
+		# write PNG data to ImageMagick stdin
+		puts -nonewline $pipe [$image_obj data -format "png"]
+
+		# close stdin so ImageMagick knows the input is complete
+		chan close $pipe write
+
+		# read resized PNG from stdout
+		set data [read $pipe]
+		close $pipe
+
+		return [image create photo -data $data]
+	}
+
+	# fastest scaling?
+	if { 1 } {
+		set int_scale_w [expr {
+			min(100, max(1, int(round( 10.0 * $width / $src_w))))
+		}]
+
+		set int_scale_h [expr {
+			min(100, max(1, int(round( 10.0 * $height / $src_h))))
+		}]
+
+		set tmp_scaled_image [image create photo]
+		$tmp_scaled_image copy $image_obj -zoom $int_scale_w $int_scale_h
+
+		set resized_image_obj [image create photo]
+		$resized_image_obj copy $tmp_scaled_image -subsample 10 10
+
+		image delete $tmp_scaled_image
+
+		return $resized_image_obj
+	}
+
+	# fallback
+	set resized_image_obj [image create photo \
+		-width $width \
+		-height $height]
+
+	for {set y 0} {$y < $height} {incr y} {
+		set sy [expr { int($y * $src_h / $height) }]
+
+		for {set x 0} {$x < $width} {incr x} {
+			set sx [expr {int($x * $src_w / $width)}]
+
+			lassign [$image_obj get $sx $sy] r g b
+
+			if { [$image_obj transparency get $sx $sy] } {
+				# Transparent pixel
+				$resized_image_obj transparency set $x $y 1
+			} else {
+				# Opaque pixel
+				set color [format "#%02x%02x%02x" $r $g $b]
+				$resized_image_obj put $color -to $x $y
+			}
+		}
+	}
+
+	return $resized_image_obj
+}
+
