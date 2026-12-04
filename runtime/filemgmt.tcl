@@ -118,6 +118,11 @@ proc newProject {} {
 	setToRunning "undolevel" 0
 	setToRunning "redolevel" 0
 	if { $gui } {
+		namespace eval ${config_namespace}::image_cache {
+			variable imported_images {}
+			variable cached_images {}
+		}
+
 		setToRunning_gui "canvas_list" {}
 		setToRunning_gui "curcanvas" [newCanvas ""]
 	}
