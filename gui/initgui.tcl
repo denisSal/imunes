@@ -654,9 +654,9 @@ set m .menubar.view.iconsize
 menu $m -tearoff 0
 .menubar.view add cascade -label "Icon size" -menu $m -underline 5
 $m add radiobutton -label "Small" -variable icon_size \
-	-value small -command { updateIconSize "small"; redrawAll }
+	-value small -command { setGlobalOption "icon_size" "small" ; redrawAll }
 $m add radiobutton -label "Normal" -variable icon_size \
-	-value normal -command { updateIconSize "normal"; redrawAll }
+	-value normal -command { setGlobalOption "icon_size" "normal" ; redrawAll }
 
 .menubar.view add separator
 
@@ -1167,12 +1167,24 @@ global running_mask_image
 set running_mask_image [image create photo -width $mask_width -height $mask_height]
 drawGradientCircle $running_mask_image $running_indicator_palette $mask_width $mask_height
 
-foreach node_type $all_modules_list {
-	global $node_type $node_type\_iconwidth $node_type\_iconheight
+namespace eval image_cache {
+    variable types_images {}
+    variable imported_images {}
 
-	set $node_type [image create photo -file [invokeTypeProc $node_type "gui::icon" "normal"]]
-	set $node_type\_iconwidth [image width [set $node_type]]
-	set $node_type\_iconheight [image height [set $node_type]]
+    variable cached_images {}
+}
+
+variable ::image_cache::types_images
+foreach node_type $all_modules_list {
+	set type_icon [image create photo -file [invokeTypeProc $node_type "gui::icon" "normal"]]
+	set types_images [dictSet $types_images $node_type "normal" $type_icon]
+
+	addCachedImage $type_icon
+
+	set type_icon [image create photo -file [invokeTypeProc $node_type "gui::icon" "small"]]
+	set types_images [dictSet $types_images $node_type "small" $type_icon]
+
+	addCachedImage $type_icon
 }
 
 global pseudo pseudo_iconwidth pseudo_iconheight

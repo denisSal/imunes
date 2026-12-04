@@ -916,6 +916,7 @@ proc button1 { x y button } {
 	global background selectbox
 	global resizemode resizeobj main_canvas_elem
 	global all_annotation_types
+	variable ::image_cache::types_images
 
 	set zoom [getActiveOption "zoom"]
 
@@ -1048,9 +1049,10 @@ proc button1 { x y button } {
 
 			# To calculate label distance we take into account the normal icon
 			# height
-			global $active_tool\_iconheight
+			lassign [getCachedImage [dictGet $types_images $active_tool "normal"] 1.0] \
+				- - iconheight
 
-			set dy [expr [set $active_tool\_iconheight]/2 + 11]
+			set dy [expr $iconheight/2 + 11]
 			setNodeLabelCoords $node_id "[expr {$x / $zoom}] \
 				[expr {$y / $zoom + $dy}]"
 

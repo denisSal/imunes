@@ -136,12 +136,58 @@ proc redrawAll {} {
 		updateLinkLabel $link_id
 	}
 
-	updateIconSize
 	$main_canvas_elem config -cursor left_ptr
 
 	redrawGrid
 
 	set changed 0
+}
+
+proc addCachedImage { image_var } {
+    variable ::image_cache::cached_images
+
+	set tmp_dict [dict create \
+		"image" $image_var \
+		"width" [image width $image_var] \
+		"height" [image height $image_var] \
+		]
+
+	set cached_images [dictSet $cached_images $image_var 1.0 $tmp_dict]
+}
+
+proc getCachedImage { image_var zoom } {
+    variable ::image_cache::cached_images
+
+	set cur_zoom_image [dictGet $cached_images $image_var $zoom "image"]
+	if { $cur_zoom_image == "" } {
+		set int_zoom [expr {
+			min(100, max(1, int(round($zoom * 10.0))))
+		}]
+
+		set tmp_scaled_image [image create photo]
+		$tmp_scaled_image copy $image_var -zoom $int_zoom $int_zoom
+
+		set cur_zoom_image [image create photo]
+		$cur_zoom_image copy $tmp_scaled_image -subsample 10 10
+
+		image delete $tmp_scaled_image
+
+		set cur_width [image width $cur_zoom_image]
+		set cur_height [image height $cur_zoom_image]
+
+		set tmp_dict [dict create \
+			"image" $cur_zoom_image \
+			"width" $cur_width \
+			"height" $cur_height \
+			]
+
+		set cached_images [dictSet $cached_images $image_var $zoom $tmp_dict]
+	} else {
+		set cur_width [dictGet $cached_images $image_var $zoom "width"]
+		set cur_height [dictGet $cached_images $image_var $zoom "height"]
+	}
+
+	return [list $cur_zoom_image $cur_width $cur_height]
 }
 
 #****f* editor.tcl/drawNode
@@ -160,6 +206,8 @@ proc redrawAll {} {
 #****
 proc drawNode { node_id } {
 	global runnable_node_types main_canvas_elem unsupported_invisible
+	variable ::image_cache::types_images
+	variable ::image_cache::imported_images
 
 	if { [isPseudoNode $node_id] } {
 		drawPseudoNode $node_id
@@ -171,21 +219,28 @@ proc drawNode { node_id } {
 	if { $type == "" } {
 		cfgUnset "nodes" $node_id
 		cfgUnset "gui" "nodes" $node_id
+
 		return
 	}
+
+	set icon_size [getActiveOption "icon_size"]
 
 	set zoom [getActiveOption "zoom"]
 	lassign [lmap coord [getNodeCoords $node_id] {expr $coord * $zoom}] x y
 	if { $x == "" || $y == "" } {
-		global ${type}_iconheight
-
 		lassign [getCanvasSize [getFromRunning "curcanvas"]] cx cy
 		set x [expr round(rand()*($cx - $cx/3) + $cx/6)]
 		set y [expr round(rand()*($cy - $cy/3) + $cy/6)]
-		setNodeCoords $node_id "$x $y"
+		setNodeCoords $node_id "[expr {$x / $zoom}] [expr {$y / $zoom}]"
 
-		set dy [expr [set [getNodeType $node_id]\_iconheight]/2 + 11]
-		setNodeLabelCoords $node_id "$x [expr $y + $dy]"
+		# To calculate label distance we take into account the normal icon
+		# height
+		lassign [getCachedImage [dictGet $types_images $type $icon_size] 1.0] \
+			- - iconheight
+
+		set dy [expr $iconheight/2 + 11]
+		setNodeLabelCoords $node_id "[expr {$x / $zoom}] \
+			[expr {$y / $zoom + $dy}]"
 	}
 
 	$main_canvas_elem delete -withtags "node && $node_id"
@@ -193,45 +248,44 @@ proc drawNode { node_id } {
 	$main_canvas_elem delete -withtags "node_running && $node_id"
 	$main_canvas_elem delete -withtags "nodelabel && $node_id"
 
-	# 'normal' node image
-	set subsample_factor 10
+	set node_icon [getNodeCustomIcon $node_id]
+    if { $node_icon == "" } {
+		# get image object linked with this node type
+		set original_image [dictGet $types_images $type $icon_size]
+    } else {
+		if { $icon_size == "normal" } {
+			set cache_icon_name $node_icon
+		} else {
+			set cache_icon_name "${node_icon}_small"
+		}
 
-	set custom_icon [getNodeCustomIcon $node_id]
-	if { $custom_icon == "" } {
-		global $type
+		# get image object linked with this node icon
+		set original_image [dictGet $imported_images $cache_icon_name]
+		if { $original_image == "" } {
+			# if image object does not exist, create it and save it to cache
+			set original_image [image create photo -data [getImageData $node_icon]]
+			if { $icon_size == "small" } {
+				# resize 'small' custom image to 2/3rds of its size
+				set tmp_scaled_image [image create photo]
+				$tmp_scaled_image copy $original_image -zoom 2 2
 
-		set original_image [set $type]
-	} else {
-		set original_image [image create photo -data [getImageData $custom_icon]]
-		if { [getActiveOption "icon_size"] == "small" } {
-			set subsample_factor 15
+				set small_image [image create photo]
+				$small_image copy $tmp_scaled_image -subsample 3 3
+				set original_image $small_image
+
+				image delete $tmp_scaled_image
+			}
+
+			set imported_images [dictSet $imported_images $cache_icon_name $original_image]
+
+			# TODO: delete from cache when custom icon is changed
+			addCachedImage $original_image
 		}
 	}
 
-	if { $zoom == 1 && $subsample_factor == 10 } {
-		# non-zoomed and 'normal' node image
-		set image_to_draw $original_image
-	} else {
-		# zoomed or 'small' node image
-		set int_zoom [expr { min(100, max(1, int($zoom * 10.0))) }]
-
-		set tmp_scaled_image [image create photo]
-		$tmp_scaled_image copy $original_image -zoom $int_zoom $int_zoom
-		if { $custom_icon != "" } {
-			image delete $original_image
-		}
-
-		set scaled_image [image create photo]
-		$scaled_image copy $tmp_scaled_image -subsample $subsample_factor $subsample_factor
-		image delete $tmp_scaled_image
-
-		set image_to_draw $scaled_image
-	}
+	lassign [getCachedImage $original_image $zoom] image_to_draw image_w image_h
 
 	$main_canvas_elem create image $x $y -image $image_to_draw -tags "node $node_id"
-
-	set image_w [image width $image_to_draw]
-	set image_h [image height $image_to_draw]
 
 	if { $type ni $runnable_node_types && ! $unsupported_invisible } {
 		global defaultFontSize
@@ -1561,30 +1615,6 @@ proc updateCustomIconReferences {} {
 		if { $icon != "" } {
 			setImageReference $icon $node_id
 		}
-	}
-}
-
-#****f* editor.tcl/updateIconSize
-# NAME
-#   updateIconSize -- update icon size
-# SYNOPSIS
-#   updateIconSize
-# FUNCTION
-#   Updates icon size.
-#****
-proc updateIconSize { { new_icon_size "" } } {
-	global all_modules_list
-
-	if { $new_icon_size == "" } {
-		set new_icon_size [getActiveOption "icon_size"]
-	} else {
-		setGlobalOption "icon_size" $new_icon_size
-	}
-
-	foreach node_type $all_modules_list {
-		global $node_type
-
-		set $node_type [image create photo -file [invokeTypeProc $node_type "gui::icon" $new_icon_size]]
 	}
 }
 

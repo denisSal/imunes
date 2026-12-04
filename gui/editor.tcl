@@ -2181,7 +2181,6 @@ proc editorPreferencesGUI_saveContent { option_source curtab_options curtab_over
 	}
 
 	applyOptionsToGUI
-	updateIconSize
 	redrawAll
 
 	refreshToolBarNodes
