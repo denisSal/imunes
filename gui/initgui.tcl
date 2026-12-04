@@ -654,9 +654,9 @@ set m .menubar.view.iconsize
 menu $m -tearoff 0
 .menubar.view add cascade -label "Icon size" -menu $m -underline 5
 $m add radiobutton -label "Small" -variable icon_size \
-	-value small -command { updateIconSize "small"; redrawAll }
+	-value small -command { setGlobalOption "icon_size" "small" ; redrawAll }
 $m add radiobutton -label "Normal" -variable icon_size \
-	-value normal -command { updateIconSize "normal"; redrawAll }
+	-value normal -command { setGlobalOption "icon_size" "normal" ; redrawAll }
 
 .menubar.view add separator
 
@@ -1167,12 +1167,16 @@ global running_mask_image
 set running_mask_image [image create photo -width $mask_width -height $mask_height]
 drawGradientCircle $running_mask_image $running_indicator_palette $mask_width $mask_height
 
-foreach node_type $all_modules_list {
-	global $node_type $node_type\_iconwidth $node_type\_iconheight
+global default_icons_normal default_icons_small
+set default_icons_normal {}
+set default_icons_small {}
 
-	set $node_type [image create photo -file [invokeTypeProc $node_type "gui::icon" "normal"]]
-	set $node_type\_iconwidth [image width [set $node_type]]
-	set $node_type\_iconheight [image height [set $node_type]]
+foreach node_type $all_modules_list {
+	set default_icons_normal [dictSet $default_icons_normal $node_type \
+		[image create photo -file [invokeTypeProc $node_type "gui::icon" "normal"]]]
+
+	set default_icons_small [dictSet $default_icons_small $node_type \
+		[image create photo -file [invokeTypeProc $node_type "gui::icon" "small"]]]
 }
 
 global pseudo pseudo_iconwidth pseudo_iconheight
