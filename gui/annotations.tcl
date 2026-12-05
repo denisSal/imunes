@@ -687,6 +687,8 @@ proc popupAnnotationApply { target callback_elems } {
 		}
 
 		"image" {
+			variable ::image_cache::imported_images
+
 			if { $tmp_image_id != "" } {
 				set node_cfg_gui [_cfgUnset $node_cfg_gui "tmp_image_id"]
 
@@ -703,6 +705,17 @@ proc popupAnnotationApply { target callback_elems } {
 
 			set node_cfg_gui [_setAnnotationBkgImage $node_cfg_gui $image_id]
 			setImageReference $image_id $target
+
+			set orig_image [dictGet $imported_images $target_id $image_id "image"]
+			if { $orig_image == "" } {
+				set orig_image [image create photo -data [getImageData $image_id]]
+				set imported_images [dictSet $imported_images $target_id $image_id "image" $orig_image]
+
+				puts "create ADD $orig_image"
+				addCachedImage $orig_image
+			} else {
+				puts "create GOT CACHED $orig_image"
+			}
 
 			set node_cfg_gui [_setAnnotationDrawType $node_cfg_gui $image_draw_type]
 		}
@@ -885,6 +898,9 @@ proc drawAnnotation { annotation_id } {
 		}
 
 		"image" {
+			variable ::image_cache::imported_images
+			variable ::image_cache::cached_images
+
 			set rect_w [expr { int($x2 - $x1) }]
 			set rect_h [expr { int($y2 - $y1) }]
 
@@ -893,21 +909,133 @@ proc drawAnnotation { annotation_id } {
 			}
 
 			set image_id [getAnnotationBkgImage $annotation_id]
-			set img_data [getImageData $image_id]
-			set orig_image [image create photo -data $img_data]
+			puts "ANNOTATION '$annotation_id' IMAGE '$image_id'"
 
-			set img_w [expr { int($zoom * [image width $orig_image]) }]
-			set img_h [expr { int($zoom * [image height $orig_image]) }]
+			set orig_image [dictGet $imported_images $annotation_id $image_id "image"]
+			if { $orig_image == "" } {
+				set img_data [getImageData $image_id]
+				set orig_image [image create photo -data $img_data]
+				set imported_images [dictSet $imported_images $annotation_id $image_id "image" $orig_image]
 
-			if { $zoom != 1 } {
-				set orig_image [imageResize $orig_image $img_w $img_h]
+				puts "draw ADD $orig_image"
+				addCachedImage $orig_image
+			} else {
+				puts "draw GOT CACHED $orig_image"
 			}
+
+			# lassign [getCachedImage $orig_image $zoom] orig_image img_w img_h
+			# show img_w
+			# show img_h
 
 			switch -exact -- [getAnnotationDrawType $annotation_id] {
 				"" -
-				"adjust_i2a" {
+				"adjust_i2ax" {
 					# image adjusts to annotation size
-					set new_image [imageResize $orig_image $rect_w $rect_h]
+					set orig_i2a_image [dictGet $imported_images $annotation_id $image_id "i2a"]
+					if { $orig_i2a_image == "" } {
+						puts "NO i2a image, creating"
+						set new_image [imageResize $orig_image $rect_w $rect_h]
+						show new_image
+						set imported_images [dictSet $imported_images $annotation_id $image_id "i2a" $new_image]
+
+						set tmp_dict [dict create \
+							"image" $new_image \
+							"width" [image width $new_image] \
+							"height" [image height $new_image] \
+							]
+
+						set cached_images [dictSet $cached_images $new_image $zoom $tmp_dict]
+					} else {
+						puts "FOUND i2a image"
+						show orig_i2a_image
+						set cur_zoom_image [dictGet $cached_images $orig_i2a_image $zoom "image"]
+						if { $cur_zoom_image == "" } {
+							puts "	i2a NO $zoom ZOOM, CREATING"
+							set new_image [imageResize $orig_image $rect_w $rect_h]
+							show new_image
+
+							set tmp_dict [dict create \
+								"image" $new_image \
+								"width" [image width $new_image] \
+								"height" [image height $new_image] \
+								]
+
+							set cached_images [dictSet $cached_images $orig_i2a_image $zoom $tmp_dict]
+						} else {
+							puts "	i2a ZOOM $zoom CACHED"
+							show cur_zoom_image
+							set new_image $cur_zoom_image
+							set cached_w [dictGet $cached_images $orig_i2a_image $zoom "width"]
+							set cached_h [dictGet $cached_images $orig_i2a_image $zoom "height"]
+
+							show rect_w
+							show cached_w
+							show rect_h
+							show cached_h
+							if { $rect_w != $cached_w || $rect_h != $cached_h } {
+								puts "	CHANGED rect"
+								foreach zoom_step { 0.2 0.4 0.5 0.6 0.8 1.0 1.25 1.5 1.75 2.0 3.0 } {
+									set tmp_image [dictGet $cached_images $orig_i2a_image $zoom_step "image"]
+									if { $tmp_image != "" } {
+										image delete $tmp_image
+									}
+								}
+
+								puts "	i2a $zoom ZOOM, CREATING"
+								set new_image [imageResize $orig_image $rect_w $rect_h]
+								show new_image
+								set imported_images [dictSet $imported_images $annotation_id $image_id "i2a" $new_image]
+
+								set tmp_dict [dict create \
+									"image" $new_image \
+									"width" [image width $new_image] \
+									"height" [image height $new_image] \
+									]
+
+								set cached_images [dictSet $cached_images $new_image $zoom $tmp_dict]
+							}
+						}
+					}
+				}
+
+				"adjust_i2a" {
+					set new_image ""
+					set orig_i2a_image [dictGet $imported_images $annotation_id $image_id "i2a"]
+					if { $orig_i2a_image != "" } {
+						set new_image [dictGet $cached_images $orig_i2a_image $zoom "image"]
+						if { $new_image != "" } {
+							if {
+								[image width $new_image] != $rect_w ||
+								[image height $new_image] != $rect_h
+							} {
+								dict for {zoom_step data} [dict get $cached_images $orig_i2a_image] {
+									image delete [dictGet $data "image"]
+								}
+
+								set cached_images [dictUnset $cached_images $orig_i2a_image]
+
+								set orig_i2a_image ""
+								set new_image ""
+							}
+						}
+					}
+
+					# Create image only when necessary
+					if { $new_image == "" } {
+						set new_image [imageResize $orig_image $rect_w $rect_h]
+						if { $orig_i2a_image == "" } {
+							set orig_i2a_image $new_image
+							set imported_images [dictSet $imported_images $annotation_id $image_id "i2a" $new_image]
+						}
+
+						set tmp_dict [dict create \
+							"image" $new_image \
+							"width" [image width $new_image] \
+							"height" [image height $new_image] \
+							]
+
+						set cached_images [dictSet $cached_images $orig_i2a_image $zoom $tmp_dict]
+					}
 				}
 
 				"resize" {
