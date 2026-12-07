@@ -1048,9 +1048,9 @@ proc button1 { x y button } {
 
 			# To calculate label distance we take into account the normal icon
 			# height
-			global $active_tool\_iconheight
+			set iconheight [image height [getNodeImage $node_id]]
 
-			set dy [expr [set $active_tool\_iconheight]/2 + 11]
+			set dy [expr $iconheight/2 + 11]
 			setNodeLabelCoords $node_id "[expr {$x / $zoom}] \
 				[expr {$y / $zoom + $dy}]"
 

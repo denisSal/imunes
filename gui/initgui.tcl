@@ -1167,12 +1167,21 @@ global running_mask_image
 set running_mask_image [image create photo -width $mask_width -height $mask_height]
 drawGradientCircle $running_mask_image $running_indicator_palette $mask_width $mask_height
 
-foreach node_type $all_modules_list {
-	global $node_type $node_type\_iconwidth $node_type\_iconheight
+global default_icons_normal default_icons_small imported_images
+set default_icons_normal {}
+set default_icons_small {}
+set imported_images {}
 
-	set $node_type [image create photo -file [invokeTypeProc $node_type "gui::icon" "normal"]]
-	set $node_type\_iconwidth [image width [set $node_type]]
-	set $node_type\_iconheight [image height [set $node_type]]
+namespace eval image_cache {
+    variable cached_images {}
+}
+
+foreach node_type $all_modules_list {
+	set default_icons_normal [dictSet $default_icons_normal $node_type \
+		[image create photo -file [invokeTypeProc $node_type "gui::icon" "normal"]]]
+
+	set default_icons_small [dictSet $default_icons_small $node_type \
+		[image create photo -file [invokeTypeProc $node_type "gui::icon" "small"]]]
 }
 
 global pseudo pseudo_iconwidth pseudo_iconheight

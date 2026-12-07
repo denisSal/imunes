@@ -144,6 +144,69 @@ proc redrawAll {} {
 	set changed 0
 }
 
+proc getNodeImage { node_id } {
+	global default_icons_normal default_icons_small
+
+	set icon_size [getActiveOption "icon_size"]
+	set node_icon [getNodeCustomIcon $node_id]
+	if { $node_icon == "" } {
+		set image_to_draw [dictGet [set default_icons_$icon_size] [getNodeType $node_id]]
+	} else {
+		set image_to_draw [getImportedImage $node_icon $icon_size]
+	}
+
+	return $image_to_draw
+}
+
+proc getCachedImage { image_var zoom } {
+    variable ::image_cache::cached_images
+
+	if { $zoom == 1.0 } {
+		return $image_var
+	}
+
+    set int_zoom [expr {
+        min(100, max(1, int(round($zoom * 10.0))))
+    }]
+
+	set image_to_draw [dictGet $cached_images $image_var $int_zoom]
+    if { $image_to_draw != "" } {
+        return $image_to_draw
+    }
+
+    set tmp_scaled_image [image create photo]
+    $tmp_scaled_image copy $image_var -zoom $int_zoom $int_zoom
+
+    set scaled_image [image create photo]
+    $scaled_image copy $tmp_scaled_image -subsample 10 10
+
+    image delete $tmp_scaled_image
+
+    set cached_images [dictSet $cached_images $image_var $int_zoom $scaled_image]
+
+    return $scaled_image
+}
+
+proc getImportedImage { image_name icon_size } {
+	global imported_images
+
+	set image_var [dictGet $imported_images $image_name $icon_size]
+	if { $image_var != "" } {
+		return $image_var
+	}
+
+	if { $icon_size == "small" } {
+		set image_var [getImportedImage $image_name "normal"]
+		set image_var [imageResize $image_var [expr int(0.67 * [image width $image_var])] [expr int(0.67 * [image height $image_var])]]
+	} else {
+		set image_var [image create photo -data [getImageData $image_name]]
+	}
+
+	set imported_images [dictSet $imported_images $image_name $image_var]
+
+	return $image_var
+}
+
 #****f* editor.tcl/drawNode
 # NAME
 #   drawNode -- draw a node
@@ -160,6 +223,7 @@ proc redrawAll {} {
 #****
 proc drawNode { node_id } {
 	global runnable_node_types main_canvas_elem unsupported_invisible
+	global default_icons_normal default_icons_small imported_images
 
 	if { [isPseudoNode $node_id] } {
 		drawPseudoNode $node_id
@@ -193,40 +257,7 @@ proc drawNode { node_id } {
 	$main_canvas_elem delete -withtags "node_running && $node_id"
 	$main_canvas_elem delete -withtags "nodelabel && $node_id"
 
-	# 'normal' node image
-	set subsample_factor 10
-
-	set custom_icon [getNodeCustomIcon $node_id]
-	if { $custom_icon == "" } {
-		global $type
-
-		set original_image [set $type]
-	} else {
-		set original_image [image create photo -data [getImageData $custom_icon]]
-		if { [getActiveOption "icon_size"] == "small" } {
-			set subsample_factor 15
-		}
-	}
-
-	if { $zoom == 1 && $subsample_factor == 10 } {
-		# non-zoomed and 'normal' node image
-		set image_to_draw $original_image
-	} else {
-		# zoomed or 'small' node image
-		set int_zoom [expr { min(100, max(1, int($zoom * 10.0))) }]
-
-		set tmp_scaled_image [image create photo]
-		$tmp_scaled_image copy $original_image -zoom $int_zoom $int_zoom
-		if { $custom_icon != "" } {
-			image delete $original_image
-		}
-
-		set scaled_image [image create photo]
-		$scaled_image copy $tmp_scaled_image -subsample $subsample_factor $subsample_factor
-		image delete $tmp_scaled_image
-
-		set image_to_draw $scaled_image
-	}
+	set image_to_draw [getCachedImage [getNodeImage $node_id] $zoom]
 
 	$main_canvas_elem create image $x $y -image $image_to_draw -tags "node $node_id"
 
@@ -2257,4 +2288,83 @@ proc redrawGrid {} {
     }
 
 	raiseAll
+}
+
+proc imageResize { image_obj width height { percent "" } } {
+	global hasIM winOS
+
+	set src_w [image width $image_obj]
+	set src_h [image height $image_obj]
+
+	if { $hasIM && ($src_w >= 128 || $src_h >= 128) } {
+		if { $winOS } {
+			# TODO: test
+			set magick "C:/Program Files/ImageMagick-7.1.1-Q16-HDRI/magick.exe"
+		} else {
+			set magick "magick"
+		}
+
+		# open pipe to ImageMagick
+		set pipe [open [list |$magick - -resize ${width}x${height}! png:-] r+]
+		fconfigure $pipe -translation binary -encoding binary
+
+		# write PNG data to ImageMagick stdin
+		puts -nonewline $pipe [$image_obj data -format "png"]
+
+		# close stdin so ImageMagick knows the input is complete
+		chan close $pipe write
+
+		# read resized PNG from stdout
+		set data [read $pipe]
+		close $pipe
+
+		return [image create photo -data $data]
+	}
+
+	# fastest scaling?
+	if { 1 } {
+		set int_scale_w [expr {
+			min(100, max(1, int(round( 10.0 * $width / $src_w))))
+		}]
+
+		set int_scale_h [expr {
+			min(100, max(1, int(round( 10.0 * $height / $src_h))))
+		}]
+
+		set tmp_scaled_image [image create photo]
+		$tmp_scaled_image copy $image_obj -zoom $int_scale_w $int_scale_h
+
+		set resized_image_obj [image create photo]
+		$resized_image_obj copy $tmp_scaled_image -subsample 10 10
+
+		image delete $tmp_scaled_image
+
+		return $resized_image_obj
+	}
+
+	# fallback
+	set resized_image_obj [image create photo \
+		-width $width \
+		-height $height]
+
+	for {set y 0} {$y < $height} {incr y} {
+		set sy [expr { int($y * $src_h / $height) }]
+
+		for {set x 0} {$x < $width} {incr x} {
+			set sx [expr {int($x * $src_w / $width)}]
+
+			lassign [$image_obj get $sx $sy] r g b
+
+			if { [$image_obj transparency get $sx $sy] } {
+				# Transparent pixel
+				$resized_image_obj transparency set $x $y 1
+			} else {
+				# Opaque pixel
+				set color [format "#%02x%02x%02x" $r $g $b]
+				$resized_image_obj put $color -to $x $y
+			}
+		}
+	}
+
+	return $resized_image_obj
 }
