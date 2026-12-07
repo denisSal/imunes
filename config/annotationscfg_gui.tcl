@@ -54,13 +54,7 @@ proc addAnnotation { annotation_id type } {
 #****
 proc deleteAnnotation { annotation_id } {
 	set image_id [getAnnotationBkgImage $annotation_id]
-	if { $image_id != "" } {
-		removeImageReference $image_id $annotation_id
-		if { [getImageReferences $image_id] == {} } {
-			setToRunning_gui "image_list" [removeFromList [getFromRunning_gui "image_list"] $image_id]
-			cfgUnset "gui" "images" $image_id
-		}
-	}
+	removeImageReference $image_id $annotation_id
 
 	setToRunning_gui "annotation_list" [removeFromList [getFromRunning_gui "annotation_list"] $annotation_id]
 	cfgUnset "gui" "annotations" $annotation_id

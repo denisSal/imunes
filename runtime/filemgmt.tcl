@@ -121,6 +121,7 @@ proc newProject {} {
 		namespace eval ${config_namespace}::image_cache {
 			variable imported_images {}
 			variable cached_images {}
+			variable cached_transformed_images {}
 		}
 
 		setToRunning_gui "canvas_list" {}
