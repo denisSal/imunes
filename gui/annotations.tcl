@@ -38,14 +38,14 @@
 # NAME
 #   popupAnnotationDialog -- popup dialog for annotation
 # SYNOPSIS
-#   popupAnnotationDialog $target $modify
+#   popupAnnotationDialog $annotation_id $modify
 # FUNCTION
 #   Shows a dialog to create a new or modifiy an existing annotation.
 # INPUTS
-#   * target -- 'new' or an existing annotation ID
+#   * annotation_id -- 'new' or an existing annotation ID
 #   * modify -- modify existing or newly created
 #****
-proc popupAnnotationDialog { target new_type modify } {
+proc popupAnnotationDialog { annotation_id new_type modify } {
 	global main_canvas_elem all_annotation_types
 	global node_cfg_gui
 	global new$new_type
@@ -54,7 +54,7 @@ proc popupAnnotationDialog { target new_type modify } {
 		destroyNewAnnotation $annotation_type
 	}
 
-	if { $target == "new" } {
+	if { $annotation_id == "new" } {
 		# return if new annotation coords are empty
 		if { [$main_canvas_elem coords "[set new$new_type]"] == "" } {
 			return
@@ -79,7 +79,7 @@ proc popupAnnotationDialog { target new_type modify } {
 		set label_color ""
 		set label_font ""
 	} else {
-		set node_cfg_gui [cfgGet "gui" "annotations" $target]
+		set node_cfg_gui [cfgGet "gui" "annotations" $annotation_id]
 		set annotation_type [_getAnnotationType $node_cfg_gui]
 		set annotation_coords [_getAnnotationCoords $node_cfg_gui]
 
@@ -107,7 +107,7 @@ proc popupAnnotationDialog { target new_type modify } {
 	wm resizable $top_window 0 0
 
 	if { $modify == "true" } {
-		set windowtitle "Configure $annotation_type $target"
+		set windowtitle "Configure $annotation_type $annotation_id"
 	} else {
 		set windowtitle "Add a new '$annotation_type' annotation"
 	}
@@ -284,7 +284,7 @@ proc popupAnnotationDialog { target new_type modify } {
 		}
 	}
 
-	set apply_cmd "popupAnnotationApply $target [list $callback_elems]"
+	set apply_cmd "popupAnnotationApply $annotation_id [list $callback_elems]"
 	# Modify existing annotation or add a new one?
 	if { $modify == "true" } {
 		set cancel_cmd "destroy $top_window"
@@ -322,14 +322,14 @@ proc popupAnnotationDialog { target new_type modify } {
 # NAME
 #   popupAnnotationApply -- popup oval apply
 # SYNOPSIS
-#   popupAnnotationApply $wi $target
+#   popupAnnotationApply $wi $annotation_id
 # FUNCTION
 #   Creates a new annotation on the canvas from the popup dialog.
 # INPUTS
 #   * wi -- widget
-#   * target -- existing or a new annotation
+#   * annotation_id -- existing or a new annotation
 #****
-proc popupAnnotationApply { target callback_elems } {
+proc popupAnnotationApply { annotation_id callback_elems } {
 	global main_canvas_elem changed
 	global node_cfg_gui
 
@@ -389,7 +389,7 @@ proc popupAnnotationApply { target callback_elems } {
 		return
 	}
 
-	if { $target == "new" } {
+	if { $annotation_id == "new" } {
 		if { [set new$annotation_type] == "" } {
 			destroy [dict get $callback_elems "parent_widget"]
 
@@ -397,16 +397,16 @@ proc popupAnnotationApply { target callback_elems } {
 		}
 
 		# Create a new annotation object
-		set target [newObjectId [getFromRunning_gui "annotation_list"] "a"]
-		addAnnotation $target $annotation_type
+		set annotation_id [newObjectId [getFromRunning_gui "annotation_list"] "a"]
+		addAnnotation $annotation_id $annotation_type
 
 		# pop this annotation to the top
-		set new_order [removeFromList [getCanvasAnnotationOrder $curcanvas] $target]
+		set new_order [removeFromList [getCanvasAnnotationOrder $curcanvas] $annotation_id]
 		if { $new_order == {} } {
 			set new_order "grid"
 		}
 
-		lappend new_order $target
+		lappend new_order $annotation_id
 		setCanvasAnnotationOrder $curcanvas $new_order
 
 		set annotation_coords [lmap n [$main_canvas_elem coords [set new$annotation_type]] {
@@ -438,7 +438,7 @@ proc popupAnnotationApply { target callback_elems } {
 		}
 	} else {
 		# if annotation has moved or deleted while being edited
-		set annotation_coords [getAnnotationCoords $target]
+		set annotation_coords [getAnnotationCoords $annotation_id]
 		if { $annotation_coords == {} } {
 			destroy [dict get $callback_elems "parent_widget"]
 
@@ -475,8 +475,8 @@ proc popupAnnotationApply { target callback_elems } {
 
 	destroyNewAnnotation $annotation_type
 
-	updateAnnotationGUI $target "*" $node_cfg_gui
-	set node_cfg_gui [cfgGet "gui" "annotations" $target]
+	updateAnnotationGUI $annotation_id "*" $node_cfg_gui
+	set node_cfg_gui [cfgGet "gui" "annotations" $annotation_id]
 
 	redrawAll
 	destroy [dict get $callback_elems "parent_widget"]
@@ -622,26 +622,26 @@ proc annotationConfigGUI {} {
 # NAME
 #   annotationConfig -- annotation configuration
 # SYNOPSIS
-#   annotationConfig $target
+#   annotationConfig $annotation_id
 # FUNCTION
 #   Creates new or modifies existing annotation configuration on the canvas.
 # INPUTS
-#   * target -- existing or a new annotation
+#   * annotation_id -- existing or a new annotation
 #****
-proc annotationConfig { target } {
+proc annotationConfig { annotation_id } {
 	global all_annotation_types
 
-	set annotation_type [getAnnotationType $target]
+	set annotation_type [getAnnotationType $annotation_id]
 	if { $annotation_type ni $all_annotation_types } {
 		# should not happen
-		set err "Unknown type $annotation_type for target $target"
+		set err "Unknown type $annotation_type for target $annotation_id"
 		after idle { .dialog1.msg configure -wraplength 5i }
 		tk_dialog .dialog1 "IMUNES error" \
 			$err \
 			info 0 Dismiss
 	}
 
-	popupAnnotationDialog $target $annotation_type "true"
+	popupAnnotationDialog $annotation_id $annotation_type "true"
 }
 
 #****f* annotations.tcl/button3annotation
