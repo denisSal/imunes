@@ -977,7 +977,7 @@ proc button1 { x y button } {
 		}
 	} elseif { $active_tool == "select" && $curtype == "selectmark" } {
 		set o1 [lindex $curobj_tags 1]
-		if { [getAnnotationType $o1] in "oval rectangle image" } {
+		if { [getAnnotationType $o1] in "oval rectangle image" && [getAnnotationDrawType $o1] != "adjust_a2i" } {
 			set resizeobj $o1
 			set bbox1 [$main_canvas_elem bbox $o1]
 			set x1 [lindex $bbox1 0]

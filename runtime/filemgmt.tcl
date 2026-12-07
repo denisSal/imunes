@@ -125,6 +125,7 @@ proc newProject {} {
 		namespace eval ${config_namespace}::image_cache {
 			variable imported_images {}
 			variable cached_images {}
+			variable cached_transformed_images {}
 		}
 
 		setToRunning_gui "canvas_list" {}
@@ -632,6 +633,15 @@ proc openFile { { no_recent "" } } {
 
 		foreach annotation_id $annotation_list {
 			set annotation_type [getAnnotationType $annotation_id]
+			if { $annotation_type == "image" && [getAnnotationDrawType $annotation_id] == "adjust_a2i" } {
+				# Older files may contain dimensions rounded at the saved zoom.
+				set coords [getAnnotationCoords $annotation_id]
+				set bounds [originalImageBounds [getAnnotationBkgImage $annotation_id] $coords]
+				if { $bounds != $coords } {
+					setAnnotationCoords $annotation_id $bounds
+				}
+			}
+
 			lappend ${annotation_type}_list $annotation_id
 		}
 
