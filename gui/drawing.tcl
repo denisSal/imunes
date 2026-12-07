@@ -175,24 +175,75 @@ proc getCachedImage { image_var zoom } {
     return $scaled_image
 }
 
-proc getImportedImage { image_name icon_size } {
+proc getImportedImage { image_id { icon_size "normal" } } {
 	global imported_images
 
-	set image_var [dictGet $imported_images $image_name $icon_size]
+	set image_var [dictGet $imported_images $image_id $icon_size]
 	if { $image_var != "" } {
 		return $image_var
 	}
 
 	if { $icon_size == "small" } {
-		set image_var [getImportedImage $image_name "normal"]
+		set image_var [getImportedImage $image_id "normal"]
 		set image_var [imageResize $image_var [expr int(0.67 * [image width $image_var])] [expr int(0.67 * [image height $image_var])]]
 	} else {
-		set image_var [image create photo -data [getImageData $image_name]]
+		set image_var [image create photo -data [getImageData $image_id]]
 	}
 
-	set imported_images [dictSet $imported_images $image_name $image_var]
+	set imported_images [dictSet $imported_images $image_id $icon_size $image_var]
 
 	return $image_var
+}
+
+proc getTransformedImage { image_var transformation rect_w rect_h } {
+    variable ::image_cache::cached_transformed_images
+
+	set new_image [dictGet $cached_transformed_images $image_var $transformation $rect_w $rect_h]
+	if { $new_image != "" } {
+		return $new_image
+	}
+
+	set img_w [expr { int([image width $image_var]) }]
+	set img_h [expr { int([image height $image_var]) }]
+
+	switch -exact -- $transformation {
+		"" -
+		"adjust_i2a" {
+			# image adjusts to annotation size
+			set new_image [imageResize $image_var $rect_w $rect_h]
+		}
+
+		"resize" {
+			# resize so the entire image fits inside the annotation
+			# rectangle
+			set scale_x [expr { double($rect_w) / $img_w }]
+			set scale_y [expr { double($rect_h) / $img_h }]
+			set total_scale [expr { min($scale_x, $scale_y) }]
+
+			set new_w [expr { max(1, int(round($img_w * $total_scale))) }]
+			set new_h [expr { max(1, int(round($img_h * $total_scale))) }]
+
+			set new_image [imageResize $image_var $new_w $new_h]
+		}
+
+		"original" {
+			# keep original size, but crop it to the annotation bounds
+			set crop_w [expr { min($rect_w, $img_w) }]
+			set crop_h [expr { min($rect_h, $img_h) }]
+
+			set new_image [image create photo -width $crop_w -height $crop_h]
+			$new_image copy $image_var -from 0 0 $crop_w $crop_h -to 0 0
+		}
+
+		"adjust_a2i" {
+			# annotation adjusts to image size
+			set new_image $image_var
+		}
+	}
+
+    set cached_transformed_images [dictSet $cached_transformed_images $image_var $transformation $rect_w $rect_h $new_image]
+
+	return $new_image
 }
 
 #****f* editor.tcl/drawNode

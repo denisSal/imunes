@@ -55,7 +55,13 @@ proc addAnnotation { annotation_id type } {
 proc deleteAnnotation { annotation_id } {
 	set image_id [getAnnotationBkgImage $annotation_id]
 	if { $image_id != "" } {
+		global imported_images
+		variable ::image_cache::cached_transformed_images
+
 		removeImageReference $image_id $annotation_id
+		set cached_transformed_images [dictUnset $cached_transformed_images [getImportedImage $image_id]]
+		set imported_images [dictUnset $imported_images $image_id]
+
 		if { [getImageReferences $image_id] == {} } {
 			setToRunning_gui "image_list" [removeFromList [getFromRunning_gui "image_list"] $image_id]
 			cfgUnset "gui" "images" $image_id

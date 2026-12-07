@@ -691,7 +691,13 @@ proc popupAnnotationApply { annotation_id callback_elems } {
 				set node_cfg_gui [_cfgUnset $node_cfg_gui "tmp_image_id"]
 
 				if { $image_id != "" } {
+					global imported_images
+					variable ::image_cache::cached_transformed_images
+
 					removeImageReference $image_id $annotation_id
+					set cached_transformed_images [dictUnset $cached_transformed_images [getImportedImage $image_id]]
+					set imported_images [dictUnset $imported_images $image_id]
+
 					if { [getImageReferences $image_id] == {} } {
 						setToRunning_gui "image_list" [removeFromList [getFromRunning_gui "image_list"] $image_id]
 						cfgUnset "gui" "images" $image_id
@@ -885,73 +891,33 @@ proc drawAnnotation { annotation_id } {
 		}
 
 		"image" {
-			set rect_w [expr { int($x2 - $x1) }]
-			set rect_h [expr { int($y2 - $y1) }]
+			lassign [lmap n $annotation_coords {expr $n}] ux1 uy1 ux2 uy2
+
+			set rect_w [expr { int($ux2 - $ux1) }]
+			set rect_h [expr { int($uy2 - $uy1) }]
 
 			if { $rect_w <= 0 || $rect_h <= 0 } {
 				return
 			}
 
+			set transformation [getAnnotationDrawType $annotation_id]
 			set image_id [getAnnotationBkgImage $annotation_id]
-			set img_data [getImageData $image_id]
-			set orig_image [image create photo -data $img_data]
+			set image_var [getTransformedImage [getImportedImage $image_id] \
+				$transformation $rect_w $rect_h]
+			set image_var [getCachedImage $image_var $zoom]
 
-			set img_w [expr { int($zoom * [image width $orig_image]) }]
-			set img_h [expr { int($zoom * [image height $orig_image]) }]
+			if { $transformation == "adjust_a2i" } {
+				# annotation adjusts to image size
+				set img_w [expr { int([image width $image_var] / $zoom) }]
+				set img_h [expr { int([image height $image_var] / $zoom) }]
 
-			if { $zoom != 1 } {
-				set orig_image [imageResize $orig_image $img_w $img_h]
+				set ux2 [expr { $ux1 + $img_w }]
+				set uy2 [expr { $uy1 + $img_h }]
+
+				setAnnotationCoords $annotation_id "$ux1 $uy1 $ux2 $uy2"
 			}
-
-			switch -exact -- [getAnnotationDrawType $annotation_id] {
-				"" -
-				"adjust_i2a" {
-					# image adjusts to annotation size
-					set new_image [imageResize $orig_image $rect_w $rect_h]
-				}
-
-				"resize" {
-					# resize so the entire image fits inside the annotation
-					# rectangle
-					set scale_x [expr { double($rect_w) / $img_w }]
-					set scale_y [expr { double($rect_h) / $img_h }]
-					set total_scale [expr { min($scale_x, $scale_y) }]
-
-					set new_w [expr { max(1, int(round($img_w * $total_scale))) }]
-					set new_h [expr { max(1, int(round($img_h * $total_scale))) }]
-
-					set new_image [imageResize $orig_image $new_w $new_h]
-				}
-
-				"original" {
-					# keep original size, but crop it to the annotation bounds
-					set crop_w [expr { min($rect_w, $img_w) }]
-					set crop_h [expr { min($rect_h, $img_h) }]
-
-					set new_image [image create photo -width $crop_w -height $crop_h]
-					$new_image copy $orig_image -from 0 0 $crop_w $crop_h -to 0 0
-				}
-
-				"adjust_a2i" {
-					# annotation adjusts to image size
-					set rect_w $img_w
-					set rect_h $img_h
-
-					set x2 [expr { $x1 + $rect_w }]
-					set y2 [expr { $y1 + $rect_h }]
-
-					set zx1 [expr { int($x1 / $zoom) }]
-					set zy1 [expr { int($y1 / $zoom) }]
-					set zx2 [expr { int($x2 / $zoom) }]
-					set zy2 [expr { int($y2 / $zoom) }]
-
-					set new_image $orig_image
-					setAnnotationCoords $annotation_id "$zx1 $zy1 $zx2 $zy2"
-				}
-			}
-
 			set new_annotation [$main_canvas_elem create image $x1 $y1 -anchor nw \
-				-image $new_image]
+				-image $image_var]
 		}
 	}
 

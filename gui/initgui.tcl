@@ -1169,6 +1169,7 @@ set imported_images {}
 
 namespace eval image_cache {
     variable cached_images {}
+    variable cached_transformed_images {}
 }
 
 foreach node_type $all_modules_list {
