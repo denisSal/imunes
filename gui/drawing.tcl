@@ -1515,28 +1515,18 @@ proc updateIconPreview { pc imgsize image } {
 proc popupIconApply { dialog image } {
 	global changed
 
-	if { $image != "" } {
-		set nodelist [selectedNodes]
+	set nodelist [selectedNodes]
+	if { $image != "" && $nodelist != {} } {
 		if { [string match -nocase "*.*" $image] } {
-			set imgname [loadImage $image "" customIcon $image]
-			foreach node_id $nodelist {
-				set icon [getNodeCustomIcon $node_id]
-				if { $icon != "" } {
-					removeImageReference $icon $node_id
-				}
+			set image [loadImage $image "" customIcon $image]
+			if { $image == 2 } {
 
-				setNodeCustomIcon $node_id $imgname
-				setImageReference $imgname $node_id
+				return
 			}
-		} else {
-			foreach node_id $nodelist {
-				set icon [getNodeCustomIcon $node_id]
-				if { $icon != "" } {
-					removeImageReference $icon $node_id
-				}
-				setNodeCustomIcon $node_id $image
-				setImageReference $image $node_id
-			}
+		}
+
+		foreach node_id $nodelist {
+			changeNodeCustomIcon $node_id $image
 		}
 
 		set changed 1
@@ -1545,6 +1535,22 @@ proc popupIconApply { dialog image } {
 	}
 
 	destroy $dialog
+}
+
+proc changeNodeCustomIcon { node_id image_id } {
+	set previous [getNodeCustomIcon $node_id]
+	if { $previous == $image_id } {
+		return
+	}
+
+	if { $image_id == "" } {
+		removeNodeCustomIcon $node_id
+	} else {
+		setNodeCustomIcon $node_id $image_id
+		setImageReference $image_id $node_id
+	}
+
+	removeImageReference $previous $node_id
 }
 
 #****f* editor.tcl/updateCustomIconReferences

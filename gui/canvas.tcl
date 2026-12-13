@@ -50,6 +50,7 @@
 #   * canvas_id -- canvas id
 #****
 proc removeCanvas { canvas_id } {
+	removeCanvasBkg $canvas_id
 	setToRunning_gui "canvas_list" [removeFromList [getFromRunning_gui "canvas_list"] $canvas_id]
 	cfgUnset "gui" "canvases" $canvas_id
 }
@@ -176,7 +177,16 @@ proc getCanvasBkg { canvas_id } {
 #   * name -- image variable name
 #****
 proc setCanvasBkg { canvas_id name } {
-	return [cfgSet "gui" "canvases" $canvas_id "bkg_image" $name]
+	set previous [getCanvasBkg $canvas_id]
+	cfgSet "gui" "canvases" $canvas_id "bkg_image" $name
+
+	if { $name != "" } {
+		setImageReference $name $canvas_id
+	}
+
+	if { $previous != $name } {
+		removeImageReference $previous $canvas_id
+	}
 }
 
 #****f* canvas.tcl/removeCanvasBkg
@@ -190,7 +200,7 @@ proc setCanvasBkg { canvas_id name } {
 #   * canvas_id -- canvas id
 #****
 proc removeCanvasBkg { canvas_id } {
-	cfgUnset "gui" "canvases" $canvas_id "bkg_image"
+	setCanvasBkg $canvas_id ""
 }
 
 proc getCanvasAnnotationOrder { canvas_id } {
@@ -242,13 +252,33 @@ proc getImageReferences { img } {
 # SYNOPSIS
 #   removeImageReference $img $target
 # FUNCTION
-#   Removes the reference of the $target object to the image $img.
+#   Removes the reference of the $target object to the image $img and
+#   deletes the image record when no objects reference it.
 # INPUTS
 #   * img -- image that is referenced
 #   * target -- the object that references the image
 #****
 proc removeImageReference { img target } {
-	cfgSet "gui" "images" $img "referencedBy" [removeFromList [getImageReferences $img] $target]
+	if { $img == "" } {
+		return
+	}
+
+	# Older configurations can have stale or missing reverse references.
+	set references {}
+	foreach {section property} {nodes custom_icon canvases bkg_image} {
+		dict for {object_id object} [cfgGet "gui" $section] {
+			if { $object_id != $target && [dictGet $object $property] == $img } {
+				lappend references $object_id
+			}
+		}
+	}
+
+	if { $references == {} } {
+		cfgUnset "gui" "images" $img
+		setToRunning_gui "image_list" [removeFromList [getFromRunning_gui "image_list"] $img]
+	} else {
+		cfgSet "gui" "images" $img "referencedBy" [lsort -unique $references]
+	}
 }
 
 #****f* canvas.tcl/setImageType
@@ -418,7 +448,7 @@ proc getImageFile { img } {
 #   * imageName -- name of the variable which now contains the image
 #****
 proc loadImage { path ref type file } {
-	set image_list [getFromRunning_gui "image_list"]
+	set image_list [lsort -unique [concat [getFromRunning_gui "image_list"] [getImageList]]]
 
 	if { [file exists $path] != 1 } {
 		after idle { .dialog1.msg configure -wraplength 4i }
@@ -653,13 +683,10 @@ proc changeBkgPopup {} {
 	}
 	ttk::button $wi.buttons.cancel -text "Cancel" -command "destroy $chbgdialog"
 	set tmp_command [list apply {
-		{ cc canvas_bkg chbgdialog } {
+		{ cc chbgdialog } {
 			global changed
 
 			removeCanvasBkg $cc
-			if { $canvas_bkg != "" } {
-				removeImageReference $canvas_bkg $cc
-			}
 			destroy $chbgdialog
 
 			set changed 1
@@ -668,7 +695,6 @@ proc changeBkgPopup {} {
 		}
 	} \
 		$cc \
-		[getCanvasBkg $cc] \
 		$chbgdialog
 	]
 	ttk::button $wi.buttons.remove -text "Remove background" -command $tmp_command
@@ -745,11 +771,6 @@ proc popupBkgApply { wi cnv } {
 	#also used to change the exec command because of portability problems
 	if { $winOS } {
 		set bgsrcfile [string map {/ \\} $bgsrcfile]
-	}
-
-	set pastBkg [getCanvasBkg $cnv]
-	if { $pastBkg != "" } {
-		removeImageReference $pastBkg $cnv
 	}
 
 	# if there is ImageMagick create a new image, load it and then remove it from the drive.

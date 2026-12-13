@@ -159,12 +159,10 @@ proc removeNodeGUI { node_id { keep_other_ifaces 0 } } {
 		}
 	}
 
-	if { [getNodeCustomIcon $node_id] != "" } {
-		removeImageReference [getNodeCustomIcon $node_id] $node_id
-	}
-
+	set icon [getNodeCustomIcon $node_id]
 	removeNode $node_id $keep_other_ifaces
 	cfgUnset "gui" "nodes" $node_id
+	removeImageReference $icon $node_id
 
 	if { [getFromRunning "stop_sched"] } {
 		redeployCfg
@@ -1868,21 +1866,17 @@ proc button3background { x y } {
 	# Remove canvas background
 	#
 	set tmp_command [list apply {
-		{ curcanvas canvas_bkg } {
+		{ curcanvas } {
 			global changed
 
 			removeCanvasBkg $curcanvas
-			if { $canvas_bkg != "" } {
-				removeImageReference $canvas_bkg $curcanvas
-			}
 
 			set changed 1
 			updateUndoLog
 			redrawAll
 		}
 	} \
-		$curcanvas \
-		[getCanvasBkg $curcanvas]
+		$curcanvas
 	]
 	.button3menu add command \
 		-label "Remove background" \
@@ -1913,7 +1907,6 @@ proc button3background { x y } {
 			set tmp_command [list apply {
 				{ curcanvas canvas_bkg } {
 					setCanvasBkg $curcanvas $canvas_bkg
-					setImageReference $canvas_bkg $curcanvas
 
 					set changed 1
 					updateUndoLog
@@ -1985,9 +1978,7 @@ proc setDefaultIcon {} {
 	set nodelist [selectedNodes]
 
 	foreach node_id $nodelist {
-		set icon [getNodeCustomIcon $node_id]
-		removeNodeCustomIcon $node_id
-		removeImageReference $icon $node_id
+		changeNodeCustomIcon $node_id ""
 	}
 
 	set changed 1

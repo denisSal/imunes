@@ -81,6 +81,15 @@ proc copySelection {} {
 		clipboardSet "nodes" $node_id [cfgGet "nodes" $node_id]
 		clipboardSet "gui" "nodes" $node_id [cfgGet "gui" "nodes" $node_id]
 
+		set icon [getNodeCustomIcon $node_id]
+		if { $icon != "" && [clipboardGet "gui" "images" $icon] == {} } {
+			set image_cfg [cfgGet "gui" "images" $icon]
+			if { $image_cfg != {} } {
+				dict unset image_cfg "referencedBy"
+				clipboardSet "gui" "images" $icon $image_cfg
+			}
+		}
+
 		foreach iface_id [ifcList $node_id] {
 			set peer_id [getIfcPeer $node_id $iface_id]
 			if { $peer_id != "" && $peer_id ni $selected_nodes } {
@@ -227,10 +236,34 @@ proc paste {} {
 		}
 	}
 
+	# Restore clipboard icons independently of the source project.
+	set image_map {}
+	set image_list [lsort -unique [concat [getFromRunning_gui "image_list"] [getImageList]]]
+	dict for {image_id image_cfg} [clipboardGet "gui" "images"] {
+		set existing [cfgGet "gui" "images" $image_id]
+		dict unset existing "referencedBy"
+		if { $existing == $image_cfg } {
+			dict set image_map $image_id $image_id
+
+			continue
+		}
+
+		set new_image_id [newObjectId $image_list "image"]
+		cfgSet "gui" "images" $new_image_id $image_cfg
+		lappendToRunning_gui "image_list" $new_image_id
+		lappend image_list $new_image_id
+		dict set image_map $image_id $new_image_id
+	}
+
 	# node GUI stuff
 	foreach node_orig $clipboard_node_list {
 		set new_node_id $node_map($node_orig)
 		cfgSet "gui" "nodes" $new_node_id [clipboardGet "gui" "nodes" $node_orig]
+
+		set icon [getNodeCustomIcon $new_node_id]
+		if { $icon != "" } {
+			setNodeCustomIcon $new_node_id [dictGet $image_map $icon]
+		}
 
 		setNodeCanvas $new_node_id $curcanvas
 		setNodeLabel $new_node_id [getNodeName $new_node_id]
