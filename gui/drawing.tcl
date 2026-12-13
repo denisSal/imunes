@@ -208,6 +208,39 @@ proc getImportedImage { image_name icon_size } {
 	return $image_var
 }
 
+proc invalidateImportedImage { image_name } {
+	namespace upvar [getConfigNamespace]::image_cache \
+		imported_images imported_images cached_images cached_images
+
+	foreach photo [dict values [dictGet $imported_images $image_name]] {
+		image delete $photo {*}[dict values [dictGet $cached_images $photo]]
+		set cached_images [dictUnset $cached_images $photo]
+	}
+
+	set imported_images [dictUnset $imported_images $image_name]
+}
+
+proc clearImportedImageCache {} {
+	namespace upvar [getConfigNamespace]::image_cache \
+		imported_images imported_images
+
+	foreach image_name [dict keys $imported_images] {
+		invalidateImportedImage $image_name
+	}
+}
+
+proc clearProjectImageCache {} {
+	namespace upvar [getConfigNamespace]::image_cache \
+		cached_images cached_images
+
+	clearImportedImageCache
+	foreach zoom_images [dict values $cached_images] {
+		image delete {*}[dict values $zoom_images]
+	}
+
+	set cached_images {}
+}
+
 #****f* editor.tcl/drawNode
 # NAME
 #   drawNode -- draw a node
