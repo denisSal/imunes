@@ -57,7 +57,7 @@ proc checkTerminate {} {}
 #   unconfigure_links, unconfigure_nodes_ifaces, unconfigure_nodes
 #****
 proc undeployCfg { { eid "" } { terminate 0 } } {
-	upvar 0 ::cf::[set ::curcfg]::dict_cfg dict_cfg
+	upvar 0 [getConfigNamespace]::dict_cfg dict_cfg
 
 	global progressbarCount execMode gui
 	global isOSfreebsd

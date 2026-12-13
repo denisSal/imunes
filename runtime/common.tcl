@@ -1326,9 +1326,10 @@ proc readRunningVarsFile { eid } {
 	global gui_options_defaults
 	global runtimeDir gui remote
 
-	upvar 0 ::cf::[set ::curcfg]::dict_run dict_run
-	upvar 0 ::cf::[set ::curcfg]::dict_run_gui dict_run_gui
-	upvar 0 ::cf::[set ::curcfg]::execute_vars execute_vars
+	set config_namespace [getConfigNamespace]
+	upvar 0 ${config_namespace}::dict_run dict_run
+	upvar 0 ${config_namespace}::dict_run_gui dict_run_gui
+	upvar 0 ${config_namespace}::execute_vars execute_vars
 
 	try {
 		readDataFromFile $runtimeDir/$eid/runningVars

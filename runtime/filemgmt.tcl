@@ -90,12 +90,13 @@ proc newProject {} {
 	set curcfg [newObjectId $cfg_list "cfg"]
 	lappend cfg_list $curcfg
 
-	catch { namespace delete ::cf::[set curcfg] }
-	namespace eval ::cf::[set curcfg] {}
-	upvar 0 ::cf::[set ::curcfg]::dict_run dict_run
-	upvar 0 ::cf::[set ::curcfg]::dict_run_gui dict_run_gui
-	upvar 0 ::cf::[set ::curcfg]::dict_cfg dict_cfg
-	upvar 0 ::cf::[set ::curcfg]::execute_vars execute_vars
+	set config_namespace [getConfigNamespace]
+	catch { namespace delete $config_namespace }
+	namespace eval $config_namespace {}
+	upvar 0 ${config_namespace}::dict_run dict_run
+	upvar 0 ${config_namespace}::dict_run_gui dict_run_gui
+	upvar 0 ${config_namespace}::dict_cfg dict_cfg
+	upvar 0 ${config_namespace}::execute_vars execute_vars
 
 	set dict_cfg [dict create]
 	setOption "version" $CFG_VERSION
@@ -237,7 +238,7 @@ proc setWmTitle { fname } {
 #   Loads the configuration from the file named current_file.
 #****
 proc openFile { { no_recent "" } } {
-	upvar 0 ::cf::[set ::curcfg]::dict_cfg dict_cfg
+	upvar 0 [getConfigNamespace]::dict_cfg dict_cfg
 	global showTree autorearrange_enabled gui
 	global runtimeDir recent_files pinned_recent_files
 

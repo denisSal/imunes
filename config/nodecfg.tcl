@@ -778,7 +778,7 @@ proc getAllNodesType { type } {
 #   * name -- new node name to be assigned
 #****
 proc getNewNodeNameType { type namebase } {
-	upvar 0 ::cf::[set ::curcfg]::num$type num$type
+	upvar 0 [getConfigNamespace]::num$type num$type
 
 	#if the variable pcnodes isn't set we need to check through all the nodes
 	#to assign a non duplicate name
@@ -803,7 +803,7 @@ proc getNewNodeNameType { type namebase } {
 #   * namebase -- base for the node name
 #****
 proc recalculateNumType { type namebase } {
-	upvar 0 ::cf::[set ::curcfg]::num$type num$type
+	upvar 0 [getConfigNamespace]::num$type num$type
 
 	set num$type 0
 	foreach node_id [getAllNodesType $type] {

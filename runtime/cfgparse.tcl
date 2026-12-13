@@ -59,10 +59,11 @@ proc loadCfgLegacy { cfg } {
 	global execMode all_modules_list gui
 	global all_annotation_types
 
-	upvar 0 ::cf::[set ::curcfg]::dict_run dict_run
-	upvar 0 ::cf::[set ::curcfg]::dict_run_gui dict_run_gui
-	upvar 0 ::cf::[set ::curcfg]::execute_vars execute_vars
-	upvar 0 ::cf::[set ::curcfg]::dict_cfg dict_cfg
+	set config_namespace [getConfigNamespace]
+	upvar 0 ${config_namespace}::dict_run dict_run
+	upvar 0 ${config_namespace}::dict_run_gui dict_run_gui
+	upvar 0 ${config_namespace}::execute_vars execute_vars
+	upvar 0 ${config_namespace}::dict_cfg dict_cfg
 	set dict_cfg [dict create]
 	set dict_run [dict create]
 	set dict_run_gui [dict create]
@@ -86,7 +87,7 @@ proc loadCfgLegacy { cfg } {
 		} elseif { "$object" == "" } {
 			set object $entry
 			if { $object != "annotation_list" } {
-				upvar 0 ::cf::[set ::curcfg]::$object $object
+				upvar 0 ${config_namespace}::$object $object
 			}
 
 			set $object {}
@@ -948,7 +949,7 @@ proc loadCfgLegacy { cfg } {
 						}
 					}
 				} elseif { "$class" == "image" } {
-					upvar 0 ::cf::[set ::curcfg]::$object $object
+					upvar 0 ${config_namespace}::$object $object
 					switch -glob -- $field {
 						referencedBy {
 							lappend $object "referencedBy {$value}"
@@ -1213,7 +1214,7 @@ proc newObjectId { elem_list prefix } {
 #########################################################################
 
 proc loadCfgJson { json_cfg } {
-	upvar 0 ::cf::[set ::curcfg]::dict_cfg dict_cfg
+	upvar 0 [getConfigNamespace]::dict_cfg dict_cfg
 	global all_modules_list gui execMode
 
 	set dict_cfg [json::json2dict $json_cfg]
@@ -1386,7 +1387,7 @@ proc handleVersionMismatch { cfg_version file_name } {
 }
 
 proc jsonMigration { from_version to_version } {
-	upvar 0 ::cf::[set ::curcfg]::dict_cfg dict_cfg
+	upvar 0 [getConfigNamespace]::dict_cfg dict_cfg
 	global all_gui_options gui execMode
 
 	# loop through all migrations
@@ -1522,7 +1523,7 @@ proc jsonMigration { from_version to_version } {
 
 # use this to read IMUNES json file
 proc readCfgJson { fname } {
-	upvar 0 ::cf::[set ::curcfg]::dict_cfg dict_cfg
+	upvar 0 [getConfigNamespace]::dict_cfg dict_cfg
 
 	set fd [open $fname r]
 	set json_cfg [read $fd]
@@ -1541,7 +1542,7 @@ proc readCfgJson { fname } {
 }
 
 proc saveCfgJson { fname { no_write "" } } {
-	upvar 0 ::cf::[set ::curcfg]::dict_cfg dict_cfg
+	upvar 0 [getConfigNamespace]::dict_cfg dict_cfg
 
 	if { [checkForExternalApps "jq"] } {
 		set json_cfg [createJson "dictionary" $dict_cfg]
@@ -1609,7 +1610,7 @@ proc dictUnset { dictionary args } {
 }
 
 proc cfgGet { args } {
-	upvar 0 ::cf::[set ::curcfg]::dict_cfg dict_cfg
+	upvar 0 [getConfigNamespace]::dict_cfg dict_cfg
 
 	return [dictGet $dict_cfg {*}$args]
 }
@@ -1619,7 +1620,7 @@ proc _cfgGet { node_cfg args } {
 }
 
 proc cfgGetWithDefault { default_value args } {
-	upvar 0 ::cf::[set ::curcfg]::dict_cfg dict_cfg
+	upvar 0 [getConfigNamespace]::dict_cfg dict_cfg
 
 	return [dictGetWithDefault $default_value $dict_cfg {*}$args]
 }
@@ -1629,7 +1630,7 @@ proc _cfgGetWithDefault { default_value node_cfg args } {
 }
 
 proc cfgSet { args } {
-	upvar 0 ::cf::[set ::curcfg]::dict_cfg dict_cfg
+	upvar 0 [getConfigNamespace]::dict_cfg dict_cfg
 
 	if { [lindex $args end] in {{} ""} } {
 		for {set i 1} {$i < [llength $args]} {incr i} {
@@ -1668,7 +1669,7 @@ proc _cfgSet { node_cfg args } {
 
 # to forcefully set empty values to a dictionary key
 proc cfgSetEmpty { args } {
-	upvar 0 ::cf::[set ::curcfg]::dict_cfg dict_cfg
+	upvar 0 [getConfigNamespace]::dict_cfg dict_cfg
 
 	set dict_cfg [dictSet $dict_cfg {*}$args]
 
@@ -1683,7 +1684,7 @@ proc _cfgSetEmpty { node_cfg args } {
 }
 
 proc cfgLappend { args } {
-	upvar 0 ::cf::[set ::curcfg]::dict_cfg dict_cfg
+	upvar 0 [getConfigNamespace]::dict_cfg dict_cfg
 
 	set dict_cfg [dictLappend $dict_cfg {*}$args]
 
@@ -1699,7 +1700,7 @@ proc _cfgLappend { node_cfg args } {
 }
 
 proc cfgUnset { args } {
-	upvar 0 ::cf::[set ::curcfg]::dict_cfg dict_cfg
+	upvar 0 [getConfigNamespace]::dict_cfg dict_cfg
 
 	for {set i 0} {$i < [llength $args]} {incr i} {
 		set dict_cfg [dictUnset $dict_cfg {*}[lrange $args 0 end-$i]]
@@ -1780,26 +1781,28 @@ proc clipboardUnset { args } {
 
 #########################################################################
 
-proc getFromRunning { key { config "" } } {
+proc getConfigNamespace { { config "" } } {
 	if { $config == "" } {
 		set config [set ::curcfg]
 	}
-	upvar 0 ::cf::${config}::dict_run dict_run
+
+	return ::cf::$config
+}
+
+proc getFromRunning { key { config "" } } {
+	upvar 0 [getConfigNamespace $config]::dict_run dict_run
 
 	return [dictGet $dict_run $key]
 }
 
 proc getFromRunning_gui { key { config "" } } {
-	if { $config == "" } {
-		set config [set ::curcfg]
-	}
-	upvar 0 ::cf::${config}::dict_run_gui dict_run_gui
+	upvar 0 [getConfigNamespace $config]::dict_run_gui dict_run_gui
 
 	return [dictGet $dict_run_gui $key]
 }
 
 proc setToRunning { key value } {
-	upvar 0 ::cf::[set ::curcfg]::dict_run dict_run
+	upvar 0 [getConfigNamespace]::dict_run dict_run
 
 	set dict_run [dictSet $dict_run $key $value]
 
@@ -1807,7 +1810,7 @@ proc setToRunning { key value } {
 }
 
 proc setToRunning_gui { key value } {
-	upvar 0 ::cf::[set ::curcfg]::dict_run_gui dict_run_gui
+	upvar 0 [getConfigNamespace]::dict_run_gui dict_run_gui
 
 	set dict_run_gui [dictSet $dict_run_gui $key $value]
 
@@ -1815,7 +1818,7 @@ proc setToRunning_gui { key value } {
 }
 
 proc unsetRunning { key } {
-	upvar 0 ::cf::[set ::curcfg]::dict_run dict_run
+	upvar 0 [getConfigNamespace]::dict_run dict_run
 
 	set dict_run [dictUnset $dict_run $key]
 
@@ -1823,7 +1826,7 @@ proc unsetRunning { key } {
 }
 
 proc unsetRunning_gui { key } {
-	upvar 0 ::cf::[set ::curcfg]::dict_run_gui dict_run_gui
+	upvar 0 [getConfigNamespace]::dict_run_gui dict_run_gui
 
 	set dict_run_gui [dictUnset $dict_run_gui $key]
 
@@ -1831,7 +1834,7 @@ proc unsetRunning_gui { key } {
 }
 
 proc lappendToRunning { key value } {
-	upvar 0 ::cf::[set ::curcfg]::dict_run dict_run
+	upvar 0 [getConfigNamespace]::dict_run dict_run
 
 	set dict_run [dictLappend $dict_run $key $value]
 
@@ -1839,7 +1842,7 @@ proc lappendToRunning { key value } {
 }
 
 proc lappendToRunning_gui { key value } {
-	upvar 0 ::cf::[set ::curcfg]::dict_run_gui dict_run_gui
+	upvar 0 [getConfigNamespace]::dict_run_gui dict_run_gui
 
 	set dict_run_gui [dictLappend $dict_run_gui $key $value]
 
@@ -1851,16 +1854,13 @@ proc removeFromRunning { key value } {
 }
 
 proc getFromExecuteVars { key { config "" } } {
-	if { $config == "" } {
-		set config [set ::curcfg]
-	}
-	upvar 0 ::cf::${config}::execute_vars execute_vars
+	upvar 0 [getConfigNamespace $config]::execute_vars execute_vars
 
 	return [dictGet $execute_vars $key]
 }
 
 proc setToExecuteVars { key value } {
-	upvar 0 ::cf::[set ::curcfg]::execute_vars execute_vars
+	upvar 0 [getConfigNamespace]::execute_vars execute_vars
 
 	set execute_vars [dictSet $execute_vars $key $value]
 
@@ -1868,7 +1868,7 @@ proc setToExecuteVars { key value } {
 }
 
 proc unsetExecuteVars { key } {
-	upvar 0 ::cf::[set ::curcfg]::execute_vars execute_vars
+	upvar 0 [getConfigNamespace]::execute_vars execute_vars
 
 	if { $key == "" } {
 		set execute_vars [dictSet $execute_vars {}]
@@ -1880,7 +1880,7 @@ proc unsetExecuteVars { key } {
 }
 
 proc lappendToExecuteVars { key value } {
-	upvar 0 ::cf::[set ::curcfg]::execute_vars execute_vars
+	upvar 0 [getConfigNamespace]::execute_vars execute_vars
 
 	set execute_vars [dictLappend $execute_vars $key $value]
 
@@ -1888,9 +1888,10 @@ proc lappendToExecuteVars { key value } {
 }
 
 proc jumpToUndoLevel { undolevel } {
-	upvar 0 ::cf::[set ::curcfg]::dict_run dict_run
-	upvar 0 ::cf::[set ::curcfg]::dict_run_gui dict_run_gui
-	upvar 0 ::cf::[set ::curcfg]::dict_cfg dict_cfg
+	set config_namespace [getConfigNamespace]
+	upvar 0 ${config_namespace}::dict_run dict_run
+	upvar 0 ${config_namespace}::dict_run_gui dict_run_gui
+	upvar 0 ${config_namespace}::dict_cfg dict_cfg
 
 	set zoom [getActiveOption "zoom"]
 
@@ -1909,9 +1910,10 @@ proc jumpToUndoLevel { undolevel } {
 }
 
 proc saveToUndoLevel { undolevel { value "" } } {
-	upvar 0 ::cf::[set ::curcfg]::dict_run dict_run
-	upvar 0 ::cf::[set ::curcfg]::dict_run_gui dict_run_gui
-	upvar 0 ::cf::[set ::curcfg]::dict_cfg dict_cfg
+	set config_namespace [getConfigNamespace]
+	upvar 0 ${config_namespace}::dict_run dict_run
+	upvar 0 ${config_namespace}::dict_run_gui dict_run_gui
+	upvar 0 ${config_namespace}::dict_cfg dict_cfg
 
 	global gui
 
@@ -1942,13 +1944,13 @@ proc saveToUndoLevel { undolevel { value "" } } {
 #########################################################################
 
 proc getOption { property } {
-	upvar 0 ::cf::[set ::curcfg]::dict_cfg dict_cfg
+	upvar 0 [getConfigNamespace]::dict_cfg dict_cfg
 
 	return [dictGet $dict_cfg "options" $property]
 }
 
 proc setOption { property value } {
-	upvar 0 ::cf::[set ::curcfg]::dict_cfg dict_cfg
+	upvar 0 [getConfigNamespace]::dict_cfg dict_cfg
 
 	set dict_cfg [dictSet $dict_cfg "options" $property $value]
 
@@ -1956,7 +1958,7 @@ proc setOption { property value } {
 }
 
 proc unsetOption { property } {
-	upvar 0 ::cf::[set ::curcfg]::dict_cfg dict_cfg
+	upvar 0 [getConfigNamespace]::dict_cfg dict_cfg
 
 	set dict_cfg [dictUnset $dict_cfg "options" $property]
 
@@ -1964,13 +1966,13 @@ proc unsetOption { property } {
 }
 
 proc getOption_gui { property } {
-	upvar 0 ::cf::[set ::curcfg]::dict_cfg dict_cfg
+	upvar 0 [getConfigNamespace]::dict_cfg dict_cfg
 
 	return [dictGet $dict_cfg "gui" "options" $property]
 }
 
 proc setOption_gui { property value } {
-	upvar 0 ::cf::[set ::curcfg]::dict_cfg dict_cfg
+	upvar 0 [getConfigNamespace]::dict_cfg dict_cfg
 
 	set dict_cfg [dictSet $dict_cfg "gui" "options" $property $value]
 
@@ -1978,7 +1980,7 @@ proc setOption_gui { property value } {
 }
 
 proc unsetOption_gui { property } {
-	upvar 0 ::cf::[set ::curcfg]::dict_cfg dict_cfg
+	upvar 0 [getConfigNamespace]::dict_cfg dict_cfg
 
 	set dict_cfg [dictUnset $dict_cfg "gui" "options" $property]
 
@@ -1987,7 +1989,7 @@ proc unsetOption_gui { property } {
 
 # check if options from topology are allowed to be configured and remove them if not
 proc checkOptions {} {
-	upvar 0 ::cf::[set ::curcfg]::dict_cfg dict_cfg
+	upvar 0 [getConfigNamespace]::dict_cfg dict_cfg
 	global options_defaults gui_options_defaults
 
 	# non-GUI options
@@ -2097,61 +2099,61 @@ proc setGlobalOption { option_name new_value { toggle "" } } {
 }
 
 proc getCanvasList { } {
-	upvar 0 ::cf::[set ::curcfg]::dict_cfg dict_cfg
+	upvar 0 [getConfigNamespace]::dict_cfg dict_cfg
 
 	return [dict keys [dictGet $dict_cfg "gui" "canvases"]]
 }
 
 proc getCanvasProperty { canvas_id property } {
-	upvar 0 ::cf::[set ::curcfg]::dict_cfg dict_cfg
+	upvar 0 [getConfigNamespace]::dict_cfg dict_cfg
 
 	return [dictGet $dict_cfg "gui" "canvases" $canvas_id $property]
 }
 
 proc getNodeList { } {
-	upvar 0 ::cf::[set ::curcfg]::dict_cfg dict_cfg
+	upvar 0 [getConfigNamespace]::dict_cfg dict_cfg
 
 	return [dict keys [dictGet $dict_cfg "nodes"]]
 }
 
 proc getNodeProperty { node_id property } {
-	upvar 0 ::cf::[set ::curcfg]::dict_cfg dict_cfg
+	upvar 0 [getConfigNamespace]::dict_cfg dict_cfg
 
 	return [dictGet $dict_cfg "nodes" $node_id $property]
 }
 
 proc getLinkList { } {
-	upvar 0 ::cf::[set ::curcfg]::dict_cfg dict_cfg
+	upvar 0 [getConfigNamespace]::dict_cfg dict_cfg
 
 	return [dict keys [dictGet $dict_cfg "links"]]
 }
 
 proc getLinkProperty { link_id property } {
-	upvar 0 ::cf::[set ::curcfg]::dict_cfg dict_cfg
+	upvar 0 [getConfigNamespace]::dict_cfg dict_cfg
 
 	return [dictGet $dict_cfg "links" $link_id $property]
 }
 
 proc getAnnotationList { } {
-	upvar 0 ::cf::[set ::curcfg]::dict_cfg dict_cfg
+	upvar 0 [getConfigNamespace]::dict_cfg dict_cfg
 
 	return [dict keys [dictGet $dict_cfg "gui" "annotations"]]
 }
 
 proc getAnnotationProperty { annotation_id property } {
-	upvar 0 ::cf::[set ::curcfg]::dict_cfg dict_cfg
+	upvar 0 [getConfigNamespace]::dict_cfg dict_cfg
 
 	return [dictGet $dict_cfg "gui" "annotations" $annotation_id $property]
 }
 
 proc getImageList { } {
-	upvar 0 ::cf::[set ::curcfg]::dict_cfg dict_cfg
+	upvar 0 [getConfigNamespace]::dict_cfg dict_cfg
 
 	return [dict keys [dictGet $dict_cfg "gui" "images"]]
 }
 
 proc getImageProperty { image_id property } {
-	upvar 0 ::cf::[set ::curcfg]::dict_cfg dict_cfg
+	upvar 0 [getConfigNamespace]::dict_cfg dict_cfg
 
 	return [dictGet $dict_cfg "gui" "images" $image_id $property]
 }

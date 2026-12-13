@@ -555,11 +555,12 @@ if { $convert_json } {
 	set curcfg [newObjectId $cfg_list "cfg"]
 	lappend cfg_list $curcfg
 
-	namespace eval ::cf::[set curcfg] {}
-	upvar 0 ::cf::[set ::curcfg]::dict_run dict_run
-	upvar 0 ::cf::[set ::curcfg]::dict_run_gui dict_run_gui
-	upvar 0 ::cf::[set ::curcfg]::execute_vars execute_vars
-	upvar 0 ::cf::[set ::curcfg]::dict_cfg dict_cfg
+	set config_namespace [getConfigNamespace]
+	namespace eval $config_namespace {}
+	upvar 0 ${config_namespace}::dict_run dict_run
+	upvar 0 ${config_namespace}::dict_run_gui dict_run_gui
+	upvar 0 ${config_namespace}::execute_vars execute_vars
+	upvar 0 ${config_namespace}::dict_cfg dict_cfg
 	set dict_cfg [dict create]
 	setOption "version" $CFG_VERSION
 
@@ -796,11 +797,12 @@ if { $execMode == "interactive" } {
 		set curcfg [newObjectId $cfg_list "cfg"]
 		lappend cfg_list $curcfg
 
-		namespace eval ::cf::[set curcfg] {}
-		upvar 0 ::cf::[set ::curcfg]::dict_run dict_run
-		upvar 0 ::cf::[set ::curcfg]::dict_run_gui dict_run_gui
-		upvar 0 ::cf::[set ::curcfg]::execute_vars execute_vars
-		upvar 0 ::cf::[set ::curcfg]::dict_cfg dict_cfg
+		set config_namespace [getConfigNamespace]
+		namespace eval $config_namespace {}
+		upvar 0 ${config_namespace}::dict_run dict_run
+		upvar 0 ${config_namespace}::dict_run_gui dict_run_gui
+		upvar 0 ${config_namespace}::execute_vars execute_vars
+		upvar 0 ${config_namespace}::dict_cfg dict_cfg
 		set dict_cfg [dict create]
 		setOption "version" $CFG_VERSION
 
@@ -856,11 +858,12 @@ if { $execMode == "interactive" } {
 			set curcfg [newObjectId $cfg_list "cfg"]
 			lappend cfg_list $curcfg
 
-			namespace eval ::cf::[set curcfg] {}
-			upvar 0 ::cf::[set ::curcfg]::dict_run dict_run
-			upvar 0 ::cf::[set ::curcfg]::dict_run_gui dict_run_gui
-			upvar 0 ::cf::[set ::curcfg]::execute_vars execute_vars
-			upvar 0 ::cf::[set ::curcfg]::dict_cfg dict_cfg
+			set config_namespace [getConfigNamespace]
+			namespace eval $config_namespace {}
+			upvar 0 ${config_namespace}::dict_run dict_run
+			upvar 0 ${config_namespace}::dict_run_gui dict_run_gui
+			upvar 0 ${config_namespace}::execute_vars execute_vars
+			upvar 0 ${config_namespace}::dict_cfg dict_cfg
 			set dict_cfg [dict create]
 			setOption "version" $CFG_VERSION
 

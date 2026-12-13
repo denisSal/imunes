@@ -63,7 +63,7 @@ namespace eval $MODULE {
 	}
 
 	proc nodeCreate { eid node_id } {
-		upvar 0 ::cf::[set ::curcfg]::ngnodemap ngnodemap
+		upvar 0 [getConfigNamespace]::ngnodemap ngnodemap
 
 		set t [rexec printf "mkpeer rfee link0 link0\nshow ." | jexec $eid ngctl -f -]
 		set tlen [string length $t]
@@ -73,7 +73,7 @@ namespace eval $MODULE {
 	}
 
 	proc nodeConfigure { eid node_id } {
-		upvar 0 ::cf::[set ::curcfg]::ngnodemap ngnodemap
+		upvar 0 [getConfigNamespace]::ngnodemap ngnodemap
 
 		set ngid $ngnodemap($eid\.$node_id)
 		set wlan_epids ""

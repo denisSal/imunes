@@ -38,7 +38,7 @@ proc popupDebugger {} {
 
 	ttk::button $wi.debug.top.insert -text "upvar" -command {
 		set wi .debug_window
-		$wi.debug.editor.command insert end "upvar 0 ::cf::\[set ::curcfg\]::"
+		$wi.debug.editor.command insert end "upvar 0 \[getConfigNamespace\]::"
 	}
 
 	pack $wi.debug.top.label -anchor w -side left \

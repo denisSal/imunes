@@ -244,9 +244,10 @@ proc createExperimentFiles { eid } {
 proc createRunningVarsFile { eid } {
 	global runtimeDir
 
-	upvar 0 ::cf::[set ::curcfg]::dict_run dict_run
-	upvar 0 ::cf::[set ::curcfg]::dict_run_gui dict_run_gui
-	upvar 0 ::cf::[set ::curcfg]::execute_vars execute_vars
+	set config_namespace [getConfigNamespace]
+	upvar 0 ${config_namespace}::dict_run dict_run
+	upvar 0 ${config_namespace}::dict_run_gui dict_run_gui
+	upvar 0 ${config_namespace}::execute_vars execute_vars
 
 	# TODO: maybe remove some elements?
 	writeDataToFile $runtimeDir/$eid/runningVars \
