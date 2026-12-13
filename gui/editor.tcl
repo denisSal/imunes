@@ -99,6 +99,7 @@ proc undo {} {
 		$main_canvas_elem config -cursor watch
 
 		jumpToUndoLevel $undolevel
+		clearImportedImageCache
 		switchCanvas none
 
 		if { $showTree } {
@@ -146,6 +147,7 @@ proc redo {} {
 		$main_canvas_elem config -cursor watch
 
 		jumpToUndoLevel $undolevel
+		clearImportedImageCache
 		switchCanvas none
 
 		if { $showTree } {

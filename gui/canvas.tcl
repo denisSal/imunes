@@ -274,6 +274,7 @@ proc removeImageReference { img target } {
 	}
 
 	if { $references == {} } {
+		invalidateImportedImage $img
 		cfgUnset "gui" "images" $img
 		setToRunning_gui "image_list" [removeFromList [getFromRunning_gui "image_list"] $img]
 	} else {
@@ -331,6 +332,7 @@ proc setImageData { img path } {
 	set enc_data [base64::encode -maxlen 0 $data]
 	#set enc_data [string map {"\n" "\n          "} $enc_data]
 
+	invalidateImportedImage $img
 	cfgSet "gui" "images" $img "data" $enc_data
 }
 

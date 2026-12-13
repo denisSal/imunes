@@ -255,6 +255,7 @@ proc openFile { { no_recent "" } } {
 	}
 
 	if { $gui } {
+		clearImportedImageCache
 		set canvas_list [getFromRunning_gui "canvas_list"]
 		if { $canvas_list == {} } {
 			newCanvas ""
@@ -941,6 +942,10 @@ proc closeFile { { noprompt "" } } {
 
 	if { $gui && $noprompt == "" && [checkAndPromptSave $curcfg] != 0 } {
 		return
+	}
+
+	if { $gui } {
+		clearProjectImageCache
 	}
 
 	set idx [lsearch -exact $cfg_list $curcfg]
