@@ -297,12 +297,11 @@ proc parseCmdArgs { options usage } {
 	}
 
 	if { $execMode != "batch" && ($params(a) || $params(attach)) } {
-		if { ! [info exists eid_base] } {
-			sputs stderr "Experiment ID not given (use -e or -eid)."
-			exit 1
+		if { [info exists eid_base] } {
+			set selected_experiment $eid_base
+		} else {
+			set selected_experiment "INTERACTIVE_ATTACH"
 		}
-
-		set selected_experiment $eid_base
 	}
 
 	if { $params(l) || $params(legacy) } {

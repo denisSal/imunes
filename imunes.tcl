@@ -614,7 +614,7 @@ if { $hcp } {
 }
 
 if { $execMode == "interactive" } {
-	if { $selected_experiment != "" && $selected_experiment ni [getResumableExperiments] } {
+	if { $selected_experiment ni "\"\" INTERACTIVE_ATTACH" && $selected_experiment ni [getResumableExperiments] } {
 		sputs stderr "Experiment with EID '$selected_experiment' not running"
 		mainPipeClose
 
@@ -686,7 +686,7 @@ if { $execMode == "interactive" } {
 
 	newProject
 
-	if { $selected_experiment != "" } {
+	if { $selected_experiment ni "\"\" INTERACTIVE_ATTACH" } {
 		catch { rexec id -u } uid
 		if { $uid != "0" } {
 			mainPipeClose
@@ -746,6 +746,10 @@ if { $execMode == "interactive" } {
 		animate
 		# Event scheduler - should be started / stopped on per-experiment base?
 		#evsched
+		if { $selected_experiment == "INTERACTIVE_ATTACH" } {
+			set selected_experiment ""
+			attachToExperimentPopup
+		}
 	} else {
 		sputs ""
 		sputs "*** WARNING: This is an experimental feature. Proceed with caution! ***"
