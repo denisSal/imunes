@@ -579,7 +579,7 @@ proc getMostDistantNodeCoordinates {} {
 #   Creates the tree with all network elements form the topology.
 #****
 proc topologyElementsTree {} {
-	global showTree
+	global showTree main_canvas_elem
 
 	set f .panwin.f2
 	if { ! $showTree } {
@@ -593,6 +593,34 @@ proc topologyElementsTree {} {
 		bind . <Up> ""
 
 		.panwin add $f
+		ttk::frame $f.controls
+		ttk::label $f.controls.label -text "Search nodes"
+		ttk::entry $f.controls.search -width 12 -validate key \
+			-validatecommand { populateTopologyTree %P }
+		ttk::button $f.controls.pan -text "Pan to node" -state disabled \
+			-command [list panToTopologyTreeNode $f.tree]
+		grid $f.controls.label $f.controls.search -sticky ew -padx 4 -pady 4
+		grid $f.controls.pan -columnspan 2 -sticky e -padx 4 -pady {0 4}
+		grid columnconfigure $f.controls 1 -weight 1
+		pack $f.controls -side top -fill x
+
+		ttk::frame $f.matches
+		ttk::label $f.matches.label -text "Matching configuration"
+		text $f.matches.details -height 6 -width 1 -wrap word -state disabled \
+			-yscrollcommand [list $f.matches.scroll set]
+		ttk::scrollbar $f.matches.scroll -orient vertical -command [list $f.matches.details yview]
+		grid $f.matches.label -columnspan 2 -sticky w
+		grid $f.matches.details $f.matches.scroll -sticky nsew
+		grid columnconfigure $f.matches 0 -weight 1
+		grid rowconfigure $f.matches 1 -weight 1
+
+		# Keep canvas editing shortcuts out of the search and match fields.
+		foreach widget [list $f.controls.search $f.matches.details] {
+			bindtags $widget [list $widget [winfo class $widget] all]
+			bind $widget <Control-f> focusTopologyTreeSearch
+			bind $widget <F7> [bind . <F7>]
+		}
+
 		ttk::frame $f.treegrid
 		ttk::treeview $f.tree -selectmode browse \
 			-xscrollcommand "$f.hscroll set"\
@@ -602,13 +630,14 @@ proc topologyElementsTree {} {
 
 		focus $f.tree
 
-		pack $f.treegrid -side right -fill y
+		pack $f.treegrid -side top -fill both -expand 1
 		grid $f.tree $f.vscroll -in $f.treegrid -sticky nsew
 		grid $f.hscroll -in $f.treegrid -sticky nsew
 		grid columnconfig $f.treegrid 0 -weight 1
 		grid rowconfigure $f.treegrid 0 -weight 1
 
-		$f.tree configure -columns { state nat MAC IPv4 IPv6 canvas }
+		$f.tree configure -columns { state nat MAC IPv4 IPv6 canvas matches } \
+			-displaycolumns { state nat MAC IPv4 IPv6 canvas }
 		$f.tree column #0 -width 200 -stretch 0
 		$f.tree column state -width 60 -anchor center -stretch 0
 		$f.tree column nat -width 40 -anchor center -stretch 0
@@ -616,7 +645,6 @@ proc topologyElementsTree {} {
 		$f.tree column IPv4 -width 100 -anchor center -stretch 0
 		$f.tree column IPv6 -width 100 -anchor center -stretch 0
 		$f.tree column canvas -width 60 -anchor center -stretch 0
-		$f.tree heading #0 -text "(Expand All)"
 		$f.tree heading state -text "State"
 		$f.tree heading nat -text "NAT"
 		$f.tree heading MAC -text "MAC address"
@@ -624,64 +652,28 @@ proc topologyElementsTree {} {
 		$f.tree heading IPv6 -text "IPv6 address"
 		$f.tree heading canvas -text "Canvas"
 
-		# filling the tree with node info
-		global nodetags ifacestags
-
-		set nodetags ""
-		set ifacestags ""
-		$f.tree insert {} end -id nodes -text "Nodes" -open true -tags nodes
-		$f.tree focus nodes
-		$f.tree selection set nodes
-		foreach node_id [lsort -dictionary [getFromRunning "node_list"]] {
-			if { [getNodeType $node_id] != "pseudo" } {
-				$f.tree insert nodes end -id $node_id -text "[getNodeName $node_id]" -open false -tags $node_id
-				lappend nodetags $node_id
-				$f.tree set $node_id canvas [getCanvasName [getNodeCanvas $node_id]]
-				foreach iface_id [lsort -dictionary [ifcList $node_id]] {
-					lappend ifacestags $node_id$iface_id
-
-					$f.tree insert $node_id end -id $node_id$iface_id -text "[getIfcName $node_id $iface_id]" -tags $node_id$iface_id
-					$f.tree set $node_id$iface_id state [getIfcOperState $node_id $iface_id]
-					$f.tree set $node_id$iface_id nat [getIfcNatState $node_id $iface_id]
-					$f.tree set $node_id$iface_id IPv4 [join [getIfcIPv4addrs $node_id $iface_id] ";"]
-					$f.tree set $node_id$iface_id IPv6 [join [getIfcIPv6addrs $node_id $iface_id] ";"]
-					$f.tree set $node_id$iface_id MAC [getIfcMACaddr $node_id $iface_id]
-				}
-			}
-		}
-
-		# filling the tree with link info
-		global linktags
-
-		set linktags ""
-		$f.tree insert {} end -id links -text "Links" -open false -tags links
-		foreach link_id [lsort -dictionary [getFromRunning "link_list"]] {
-			lassign [getLinkPeers $link_id] node1_id node2_id
-			$f.tree insert links end -id $link_id -text \
-				"From [getNodeName $node1_id] to [getNodeName $node2_id]" -tags $link_id
-			lappend linktags $link_id
-		}
-
-		global expandtree
-
-		set expandtree 0
 		$f.tree heading #0 -command "expandOrCollapseTree"
 
-		bindEventsToTree
+		refreshTopologyTree
 	} else {
-		global main_canvas_elem
-
 		bind . <Right> "$main_canvas_elem xview scroll 1 units; redrawGrid"
 		bind . <Left> "$main_canvas_elem xview scroll -1 units; redrawGrid"
 		bind . <Down> "$main_canvas_elem yview scroll 1 units; redrawGrid"
 		bind . <Up> "$main_canvas_elem yview scroll -1 units; redrawGrid"
 
-		destroy $f.treegrid
-		destroy $f.tree $f.vscroll
-		destroy $f.tree $f.hscroll
-		destroy $f.buttons
-		destroy $f.tree
+		destroy $f.controls $f.matches $f.treegrid $f.tree $f.vscroll $f.hscroll
 	}
+}
+
+proc focusTopologyTreeSearch {} {
+	global showTree
+
+	if { ! $showTree } {
+		set showTree 1
+		topologyElementsTree
+	}
+
+	focus .panwin.f2.controls.search
 }
 
 #****f* editor.tcl/expandOrCollapseTree
@@ -700,7 +692,10 @@ proc expandOrCollapseTree {} {
 		set f .panwin.f2
 		$f.tree heading #0 -text "(Collapse All)"
 		$f.tree item nodes -open true
-		$f.tree item links -open true
+		if { [$f.tree exists links] } {
+			$f.tree item links -open true
+		}
+
 		foreach node_id [$f.tree children nodes] {
 			$f.tree item $node_id -open true
 		}
@@ -709,7 +704,10 @@ proc expandOrCollapseTree {} {
 		set f .panwin.f2
 		$f.tree heading #0 -text "(Expand All)"
 		$f.tree item nodes -open false
-		$f.tree item links -open false
+		if { [$f.tree exists links] } {
+			$f.tree item links -open false
+		}
+
 		foreach node_id [$f.tree children nodes] {
 			$f.tree item $node_id -open false
 		}
@@ -726,26 +724,10 @@ proc expandOrCollapseTree {} {
 #   event sequence to the specified tag.
 #****
 proc bindEventsToTree {} {
-	global nodetags ifacestags linktags main_canvas_elem
+	global nodetags linktags main_canvas_elem
 
 	set f .panwin.f2
-	bind $f.tree <<TreeviewSelect>> {
-		global nodetags ifacestags linktags
-
-		set f .panwin.f2
-		set selection [$f.tree selection]
-		set item_tags [$f.tree item $selection -tags]
-		if { $item_tags in $nodetags } {
-			selectNodeFromTree $selection
-		} elseif { $item_tags in $ifacestags } {
-			# remove ifc from selection to get this node_id
-			regsub {ifc[0-9]*} $selection "" selection
-
-			selectNodeFromTree $selection
-		} elseif { $item_tags in $linktags } {
-			selectLinkPeersFromTree $selection
-		}
-	}
+	bind $f.tree <<TreeviewSelect>> [list topologyTreeSelectionChanged $f]
 
 	# set last argument as empty string
 	set tmp_command [list apply {
@@ -810,6 +792,98 @@ proc bindEventsToTree {} {
 	}
 }
 
+proc topologyTreeSelectedNode { tree } {
+	global nodetags ifacestags
+
+	set selected [lindex [$tree selection] 0]
+	if { $selected in $nodetags } {
+		return $selected
+	}
+
+	if { $selected in $ifacestags } {
+		return [$tree parent $selected]
+	}
+
+	return ""
+}
+
+proc topologyTreeSelectionChanged { f } {
+	global linktags
+
+	set tree $f.tree
+	set node_id [topologyTreeSelectedNode $tree]
+	set selected [lindex [$tree selection] 0]
+	set matches {}
+	if { $node_id != "" } {
+		$f.controls.pan state !disabled
+		set matches [$tree set $node_id matches]
+	} else {
+		$f.controls.pan state disabled
+		if { $selected == "nodes" } {
+			foreach child [$tree children nodes] {
+				lappend matches {*}[$tree set $child matches]
+			}
+		}
+	}
+
+	set details $f.matches.details
+	$details configure -state normal
+	$details delete 1.0 end
+	foreach match $matches {
+		lassign $match path kind value
+		set field [join $path "."]
+		if { $kind == "field" } {
+			append field " (field name)"
+		}
+
+		$details insert end "$field\n$value\n\n"
+	}
+
+	$details configure -state disabled
+	if { $matches == {} } {
+		pack forget $f.matches
+	} else {
+		pack $f.matches -before $f.treegrid -side bottom -fill x
+	}
+
+	if { $node_id != "" } {
+		selectNodeFromTree $node_id
+	} elseif { $selected in $linktags } {
+		selectLinkPeersFromTree $selected
+	}
+}
+
+proc panToTopologyTreeNode { tree } {
+	global main_canvas_elem
+
+	set node_id [topologyTreeSelectedNode $tree]
+	if { $node_id == "" } {
+		return
+	}
+
+	set canvas_id [getNodeCanvas $node_id]
+	if { $canvas_id ni [getFromRunning_gui "canvas_list"] } {
+		return
+	}
+
+	if { $canvas_id != [getFromRunning_gui "curcanvas"] } {
+		selectNodeFromTree $node_id
+	}
+
+	set bbox [$main_canvas_elem bbox "node && $node_id"]
+	if { $bbox == {} } {
+		return
+	}
+
+	lassign $bbox x1 y1 x2 y2
+	lassign [getViewPan] center_x center_y
+	set dx [expr { $center_x - ($x1 + $x2) / 2 }]
+	set dy [expr { $center_y - ($y1 + $y2) / 2 }]
+	$main_canvas_elem scan mark 0 0
+	$main_canvas_elem scan dragto $dx $dy 1
+	redrawGrid
+}
+
 #****f* editor.tcl/selectNodeFromTree
 # NAME
 #   selectNodeFromTree -- select node from tree
@@ -856,6 +930,47 @@ proc selectLinkPeersFromTree { link_id } {
 	selectNode $obj1
 }
 
+# Search the config structure using the same field types as createJson.
+proc nodeConfigMatches { query type value path } {
+	set matches {}
+	switch -exact -- $type {
+		dictionary - inner_dictionary - object_list {
+			dict for { key item } $value {
+				set item_path [list {*}$path $key]
+				if { [string first $query [string tolower $key]] >= 0 } {
+					lappend matches [list $item_path "field" $item]
+				}
+
+				set item_type [getJsonType $key]
+				if { $type != "dictionary" && $item_type == "object_list" } {
+					set item_type "text"
+				}
+
+				lappend matches {*}[nodeConfigMatches $query $item_type $item $item_path]
+			}
+		}
+		array - dictionary_array {
+			set item_type "text"
+			if { $type == "dictionary_array" } {
+				set item_type "object_list"
+			}
+
+			set index 0
+			foreach item $value {
+				incr index
+				lappend matches {*}[nodeConfigMatches $query $item_type $item [list {*}$path $index]]
+			}
+		}
+		text {
+			if { [string first $query [string tolower $value]] >= 0 } {
+				lappend matches [list $path "value" $value]
+			}
+		}
+	}
+
+	return $matches
+}
+
 #****f* editor.tcl/refreshTopologyTree
 # NAME
 #   refreshTopologyTree -- refresh topology tree
@@ -865,54 +980,83 @@ proc selectLinkPeersFromTree { link_id } {
 #   Refreshes the topology tree.
 #****
 proc refreshTopologyTree {} {
-	global nodetags ifacestags linktags
+	populateTopologyTree [.panwin.f2.controls.search get]
+}
+
+proc populateTopologyTree { query } {
+	global nodetags ifacestags linktags expandtree
 
 	set f .panwin.f2
-	set selected [$f.tree selection]
+	set tree $f.tree
+	set selected [lindex [$tree selection] 0]
+	set query [string tolower $query]
 
-	$f.tree heading #0 -text "(Expand All)"
+	set expandtree 0
+	$tree heading #0 -text "(Expand All)"
+	$tree delete [$tree children {}]
 
-	$f.tree delete { nodes links }
-
-	set nodetags ""
-	set ifacestags ""
-	$f.tree insert {} end -id nodes -text "Nodes" -open true -tags nodes
+	set nodetags {}
+	set ifacestags {}
+	$tree insert {} end -id nodes -text "Nodes" -open true -tags nodes
 	foreach node_id [lsort -dictionary [getFromRunning "node_list"]] {
-		if { [getNodeType $node_id] != "pseudo" } {
-			$f.tree insert nodes end -id $node_id -text "[getNodeName $node_id]" -tags $node_id
-			lappend nodetags $node_id
-			$f.tree set $node_id canvas [getCanvasName [getNodeCanvas $node_id]]
-			foreach iface_id [lsort -dictionary [ifcList $node_id]] {
-				lappend ifacestags $node_id$iface_id
+		if { [getNodeType $node_id] == "pseudo" } {
+			continue
+		}
 
-				$f.tree insert $node_id end -id $node_id$iface_id -text "[getIfcName $node_id $iface_id]" -tags $node_id$iface_id
-				$f.tree set $node_id$iface_id state [getIfcOperState $node_id $iface_id]
-				$f.tree set $node_id$iface_id nat [getIfcNatState $node_id $iface_id]
-				$f.tree set $node_id$iface_id IPv4 [join [getIfcIPv4addrs $node_id $iface_id] ";"]
-				$f.tree set $node_id$iface_id IPv6 [join [getIfcIPv6addrs $node_id $iface_id] ";"]
-				$f.tree set $node_id$iface_id MAC [getIfcMACaddr $node_id $iface_id]
+		set matches {}
+		if { $query != "" } {
+			set node_cfg [cfgGet "nodes" $node_id]
+			set matches [nodeConfigMatches $query "object_list" $node_cfg [list "nodes" $node_id]]
+			lappend matches {*}[nodeConfigMatches $query "object_list" [cfgGet "gui" "nodes" $node_id] \
+				[list "gui" "nodes" $node_id]]
+			if { [string first $query [string tolower $node_id]] >= 0 } {
+				lappend matches [list [list "nodes" $node_id] "field" $node_cfg]
 			}
+
+			if { $matches == {} } {
+				continue
+			}
+		}
+
+		$tree insert nodes end -id $node_id -text [getNodeName $node_id] -tags $node_id
+		lappend nodetags $node_id
+		$tree set $node_id canvas [getCanvasName [getNodeCanvas $node_id]]
+		$tree set $node_id matches $matches
+		foreach iface_id [lsort -dictionary [ifcList $node_id]] {
+			set item_id $node_id$iface_id
+			lappend ifacestags $item_id
+
+			$tree insert $node_id end -id $item_id -text [getIfcName $node_id $iface_id] -tags $item_id
+			$tree set $item_id state [getIfcOperState $node_id $iface_id]
+			$tree set $item_id nat [getIfcNatState $node_id $iface_id]
+			$tree set $item_id IPv4 [join [getIfcIPv4addrs $node_id $iface_id] ";"]
+			$tree set $item_id IPv6 [join [getIfcIPv6addrs $node_id $iface_id] ";"]
+			$tree set $item_id MAC [getIfcMACaddr $node_id $iface_id]
 		}
 	}
 
-	set linktags ""
-	$f.tree insert {} end -id links -text "Links" -open false -tags links
-	foreach link_id [lsort -dictionary [getFromRunning "link_list"]] {
-		lassign [getLinkPeers $link_id] node1_id node2_id
-		$f.tree insert links end -id $link_id -text \
-			"From [getNodeName $node1_id] to [getNodeName $node2_id]" -tags $link_id
-		lappend linktags $link_id
+	set linktags {}
+	if { $query == "" } {
+		$tree insert {} end -id links -text "Links" -open false -tags links
+		foreach link_id [lsort -dictionary [getFromRunning "link_list"]] {
+			lassign [getLinkPeers $link_id] node1_id node2_id
+			$tree insert links end -id $link_id -text \
+				"From [getNodeName $node1_id] to [getNodeName $node2_id]" -tags $link_id
+			lappend linktags $link_id
+		}
 	}
 
-	if { [$f.tree exists $selected] } {
-		$f.tree focus $selected
-		$f.tree selection set $selected
-	} else {
-		$f.tree focus nodes
-		$f.tree selection set nodes
+	if { $selected == "" || ! [$tree exists $selected] } {
+		set selected nodes
 	}
+
+	$tree focus $selected
+	$tree selection set $selected
+	$tree see $selected
 
 	bindEventsToTree
+
+	return 1
 }
 
 #****f* editor.tcl/attachToExperimentPopup
