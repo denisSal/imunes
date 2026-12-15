@@ -661,17 +661,6 @@ if { $execMode == "interactive" } {
 
 	safeSourceFile "$ROOTDIR/$LIBDIR/gui/debug.tcl"
 
-	if { $remote_error != "" } {
-		if { $gui } {
-			after idle {.dialog1.msg configure -wraplength 4i}
-			tk_dialog .dialog1 "IMUNES warning" \
-				"$remote_error" \
-				info 0 Dismiss
-		}
-
-		set remote_error ""
-	}
-
 	if { $debug } {
 		try {
 			# https://github.com/dautor/tcl-profiling
@@ -685,6 +674,17 @@ if { $execMode == "interactive" } {
 	}
 
 	newProject
+
+	if { $remote_error != "" } {
+		if { $gui } {
+			after idle {.dialog1.msg configure -wraplength 4i}
+			tk_dialog .dialog1 "IMUNES warning" \
+				"$remote_error" \
+				info 0 Dismiss
+		}
+
+		set remote_error ""
+	}
 
 	if { $selected_experiment ni "\"\" INTERACTIVE_ATTACH" } {
 		catch { rexec id -u } uid
