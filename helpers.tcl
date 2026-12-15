@@ -370,8 +370,8 @@ proc setPlatformVariables {} {
 	try {
 		rexec uname -s
 	} on error err {
-		if { [string match "*Warning: Permanently added * to the list of known hosts.*" $err] == 1 } {
-			set os [rexec uname -s]
+		if { [string match "*Warning: Permanently added * to the list of known hosts.*" $err] &&
+			! [catch { rexec uname -s } os] } {
 			set remote_error ""
 		} else {
 			set remote_error "Cannot connect to remote '$remote':\n\n$err"
@@ -381,7 +381,7 @@ proc setPlatformVariables {} {
 				exit 1
 			}
 
-			set remote_error "\n\nSwitching to local mode."
+			append remote_error "\n\nSwitching to local mode."
 			sputs stderr $remote_error
 
 			set os $os_editor
