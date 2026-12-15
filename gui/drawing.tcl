@@ -1653,7 +1653,7 @@ proc updateCustomIconReferences {} {
 #   * y -- y coordinate
 #****
 proc selectZoomPopupMenu { x y } {
-	global zoom_stops changed sel_zoom
+	global zoom_stops sel_zoom
 
 	.button3menu delete 0 end
 
@@ -1661,25 +1661,9 @@ proc selectZoomPopupMenu { x y } {
 	set sel_zoom [getActiveOption "zoom"]
 
 	foreach z $zoom_stops {
-		set tmp_command {
-			global autorearrange_enabled
-
-			setGlobalOption "zoom" $sel_zoom
-
-			redrawAll
-
-			if { $autorearrange_enabled } {
-				set autorearrange_enabled 0
-				update
-			}
-
-			if { [snapCanvasNodesToGrid] } {
-				redrawAll
-			}
-		}
 		.button3menu add radiobutton -label [expr {int($z*100)}] \
 			-variable sel_zoom -value $z \
-			-command $tmp_command
+			-command [list zoomCanvas $z]
 	}
 
 	set x [winfo pointerx .]
@@ -2018,7 +2002,7 @@ proc animate {} {
 # FUNCTION
 #   Zooms the canvas up or down.
 # INPUTS
-#   * dir -- zoom direction (up or down)
+#   * dir -- zoom direction (up or down) or an explicit zoom factor
 #****
 proc zoomCanvas { dir { view_position {} } } {
 	global zoom_stops main_canvas_elem sizex sizey
@@ -2063,9 +2047,14 @@ proc zoomCanvas { dir { view_position {} } } {
 				}
 			}
 		}
+		default {
+			set newzoom $dir
+		}
 	}
 
-	setGlobalOption "zoom" $newzoom
+	if { $newzoom <= 0 || $newzoom >= Inf || $newzoom == $zoom } {
+		return
+	}
 
 	if { $view_position == {} } {
 		set wx [winfo width $main_canvas_elem]
@@ -2074,6 +2063,8 @@ proc zoomCanvas { dir { view_position {} } } {
 	}
 
 	lassign [viewToCanvasCoords $view_position] oldx oldy
+	setGlobalOption "zoom" $newzoom
+	set newzoom [getActiveOption "zoom"]
 
 	# update scrollregion without redrawing
 	set border 28
@@ -2085,8 +2076,9 @@ proc zoomCanvas { dir { view_position {} } } {
 		[expr { $e_sizey + $border }]"
 
 	lassign [viewToCanvasCoords $view_position] newx newy
-	set dx [expr { int($oldx * $newzoom / $zoom - $newx) }]
-	set dy [expr { int($oldy * $newzoom / $zoom - $newy) }]
+	set scale [expr { $newzoom / double($zoom) }]
+	set dx [expr { round($oldx * $scale - $newx) }]
+	set dy [expr { round($oldy * $scale - $newy) }]
 
 	lassign [$main_canvas_elem cget -scrollregion] x0 y0 x1 y1
 	$main_canvas_elem xview moveto [expr { [lindex [$main_canvas_elem xview] 0] + $dx / double($x1 - $x0) }]
@@ -2097,10 +2089,10 @@ proc zoomCanvas { dir { view_position {} } } {
 	if { $autorearrange_enabled } {
 		set autorearrange_enabled 0
 		update
-	}
 
-	if { [snapCanvasNodesToGrid] } {
-		redrawAll
+		if { [snapCanvasNodesToGrid] } {
+			redrawAll
+		}
 	}
 }
 
@@ -2207,8 +2199,9 @@ proc setAnnotationOrderGUI { annotation_id direction } {
 }
 
 proc redrawGrid {} {
-    global main_canvas_elem zoom grid_coord_visible
+	global main_canvas_elem grid_coord_visible
 
+	set zoom [getActiveOption "zoom"]
 	set grid 100
 
     $main_canvas_elem delete grid

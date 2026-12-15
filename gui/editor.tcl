@@ -336,23 +336,7 @@ proc setZoom { x y } {
 #   * w -- tk widget (set zoom popup dialog box)
 #****
 proc setZoomApply { w } {
-	global autorearrange_enabled
-
-	set newzoom [expr [$w.setzoom.e1 get] / 100.0]
-	if { $newzoom != [getActiveOption "zoom"] } {
-		setGlobalOption "zoom" $newzoom
-		redrawAll
-
-		if { $autorearrange_enabled } {
-			set autorearrange_enabled 0
-			update
-		}
-
-		if { [snapCanvasNodesToGrid] } {
-			redrawAll
-		}
-	}
-
+	zoomCanvas [expr { [$w.setzoom.e1 get] / 100.0 }]
 	destroy $w
 }
 
@@ -425,12 +409,10 @@ proc selectZoom { x y } {
 #   * w -- tk widget (select zoom popup dialog box)
 #****
 proc selectZoomApply { w } {
-	global hasIM changed autorearrange_enabled
+	global hasIM zoom_stops
 
 	set tempzoom [$w.selectzoom.e1 get]
 	if { ! $hasIM } {
-		global zoom_stops
-
 		set values {}
 		foreach z $zoom_stops {
 			lappend values [expr {int($z*100)}]
@@ -445,21 +427,7 @@ proc selectZoomApply { w } {
 		}
 	}
 
-	set newzoom [ expr $tempzoom / 100.0]
-	if { $newzoom != [getActiveOption "zoom"] } {
-		setGlobalOption "zoom" $newzoom
-		redrawAll
-
-		if { $autorearrange_enabled } {
-			set autorearrange_enabled 0
-			update
-		}
-
-		if { [snapCanvasNodesToGrid] } {
-			redrawAll
-		}
-	}
-
+	zoomCanvas [expr { $tempzoom / 100.0 }]
 	destroy $w
 }
 
