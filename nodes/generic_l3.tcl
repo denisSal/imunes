@@ -478,6 +478,14 @@ namespace eval genericL3 {
 				set env_name [dict get $env_var_entry "env_name"]
 				set env_value [dict get $env_var_entry "env_value"]
 
+				if { [string index $env_value 0] == "\$" } {
+					set in_env_name [string range $env_value 1 end]
+					set cached_env_value [getFromRunning "envvars::$in_env_name"]
+					if { $cached_env_value != "" } {
+						set env_value $cached_env_value
+					}
+				}
+
 				append env_vars_str "--env $env_name=\"$env_value\" "
 			}
 
