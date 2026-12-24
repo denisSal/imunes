@@ -49,7 +49,7 @@ namespace eval ${MODULE}::gui {
 		}
 	}
 
-	proc configGUI { node_id } {
+	proc configGUI { node_id { add_configuration "" } } {
 		global wi
 		#
 		#guielements - the list of modules contained in the configuration window
@@ -81,6 +81,10 @@ namespace eval ${MODULE}::gui {
 		}
 		lassign [configGUI_addNotebook $wi $node_id $labels] \
 			configtab ifctab
+
+		if { $add_configuration != "" } {
+			$add_configuration $configtab $node_id
+		}
 
 		configGUI_staticRoutes $configtab $node_id
 		configGUI_customConfig $configtab $node_id

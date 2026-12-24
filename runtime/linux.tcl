@@ -17,7 +17,13 @@ set ULIMIT_PROC "1024:16384"
 #   * returns absolute path on the host filesystem
 #****
 proc getHostNodePath { node_id node_path } {
-	set docker_id [invokeNodeProc $node_id "getPrivateNs" [getFromRunning "eid"] $node_id]
+	set eid [getFromRunning "eid"]
+	set node_type [getNodeType $node_id]
+	if { [info procs ::${node_type}::getHostNodePath] != "" } {
+		return [invokeTypeProc $node_type "getHostNodePath" $eid $node_id $node_path]
+	}
+
+	set docker_id [invokeTypeProc $node_type "getPrivateNs" $eid $node_id]
 
 	if { [catch { rexec docker inspect -f "{{.GraphDriver.Data.MergedDir}}" $docker_id } node_dir] } {
 		if { [catch { rexec docker inspect -f '{{.State.Pid}}' $docker_id } node_pid] } {
@@ -801,10 +807,21 @@ proc fetchNodeRunningConfig { node_id } {
 	set cur_node_cfg_gui [cfgGet "gui" "nodes" $node_id]
 
 	set ifaces_names [allIfacesNames $node_id]
+	set os_cmd [invokeNodeProc $node_id "getExecCommand" [getFromRunning "eid"] $node_id]
 
-	catch { rexec docker exec [getFromRunning "eid"].$node_id sh -c 'ip --json a' } json
+	catch { rexec {*}$os_cmd ip --json a } json
 	foreach elem [json::json2dict $json] {
 		set iface_name [dictGet $elem "ifname"]
+		if { $iface_name ni $ifaces_names } {
+			foreach altname [dictGet $elem "altnames"] {
+				if { $altname in $ifaces_names } {
+					set iface_name $altname
+
+					break
+				}
+			}
+		}
+
 		if { $iface_name ni $ifaces_names } {
 			continue
 		}
@@ -875,7 +892,7 @@ proc fetchNodeRunningConfig { node_id } {
 	set croutes4 {}
 	set croutes6 {}
 
-	catch { rexec docker exec [getFromRunning "eid"].$node_id sh -c 'ip -4 --json r' } json
+	catch { rexec {*}$os_cmd ip -4 --json r } json
 	foreach elem [json::json2dict $json] {
 		if { [dictGet $elem "scope"] in "link" } {
 			continue
@@ -904,7 +921,7 @@ proc fetchNodeRunningConfig { node_id } {
 		set cur_node_cfg [_setNodeStatIPv4routes $cur_node_cfg $new_croutes4]
 	}
 
-	catch { rexec docker exec [getFromRunning "eid"].$node_id sh -c 'ip -6 --json r' } json
+	catch { rexec {*}$os_cmd ip -6 --json r } json
 	foreach elem [json::json2dict $json] {
 		if { [dictGet $elem "nexthops"] == "" && [dictGet $elem "gateway"] == "" } {
 			continue

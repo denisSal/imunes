@@ -295,7 +295,7 @@ namespace eval genericL3 {
 	proc prepareSystem {} {
 	}
 
-	proc checkNodePrerequisites { eid node_id } {
+	proc checkNodePrerequisites { eid node_id { linux_container "Docker container" } } {
 		global isOSlinux isOSfreebsd
 
 		setStateErrorMsgNode $node_id ""
@@ -314,7 +314,7 @@ namespace eval genericL3 {
 			addStateNode $node_id "error"
 
 			if { $isOSlinux } {
-				set elem "Docker container"
+				set elem $linux_container
 			} elseif { $isOSfreebsd } {
 				set elem "Jail"
 			}
@@ -929,7 +929,7 @@ namespace eval genericL3 {
 		runNodeHook $os_cmd "post-pifaces_dcreate"
 	}
 
-	proc nodeLogIfacesCreate { eid node_id ifaces } {
+	proc nodeLogIfacesCreate { eid node_id ifaces { keep_native_loopback false } } {
 		global isOSlinux isOSfreebsd
 
 		foreach iface_id $ifaces {
@@ -974,9 +974,11 @@ namespace eval genericL3 {
 							append cmds "ip link set $iface_name up; "
 						} else {
 							addStateNodeIface $node_id $iface_id "running"
-							append cmds "ip link set dev lo down 2>/dev/null; "
-							append cmds "ip link set dev lo name lo0 2>/dev/null; "
-							append cmds "ip a flush lo0 2>/dev/null; "
+							if { ! $keep_native_loopback } {
+								append cmds "ip link set dev lo down 2>/dev/null; "
+								append cmds "ip link set dev lo name lo0 2>/dev/null; "
+								append cmds "ip a flush lo0 2>/dev/null; "
+							}
 						}
 					}
 					default {
@@ -1299,7 +1301,7 @@ namespace eval genericL3 {
 		return $node_unconfigured
 	}
 
-	proc nodeShutdown { eid node_id } {
+	proc nodeShutdown { eid node_id { kill_processes true } } {
 		global isOSlinux isOSfreebsd
 
 		addStateNode $node_id "node_shutting"
@@ -1315,8 +1317,13 @@ namespace eval genericL3 {
 
 		pipesExec "$os_cmd sh -c 'test -d $VROOT_RUNTIME || mkdir -p $VROOT_RUNTIME'" "hold"
 		if { $isOSlinux } {
-			# kill all processes except pid 1 and its child(ren)
-			pipesExec "$os_cmd sh -c 'killall5 -9 -o 1 -o \$(pgrep -P 1) ; touch $shut_fname'" "hold"
+			set cmds ""
+			if { $kill_processes } {
+				# kill all processes except pid 1 and its child(ren)
+				set cmds "killall5 -9 -o 1 -o \$(pgrep -P 1) ; "
+			}
+
+			pipesExec "$os_cmd sh -c '${cmds}touch $shut_fname'" "hold"
 		}
 
 		if { $isOSfreebsd } {
