@@ -931,6 +931,104 @@ proc popupBkgApply { wi cnv } {
 	}
 }
 
+# Node labels use screen-sized fonts. Render full pages at a fixed zoom
+# on a separate canvas so printing preserves the live view and selection.
+proc printCanvasPage { canvas_id visible } {
+	global main_canvas_elem custom_options
+
+	if { $visible } {
+		return [canvasPostscript $main_canvas_elem 1]
+	}
+
+	set live_canvas $main_canvas_elem
+	set current [getFromRunning_gui "curcanvas"]
+	set options $custom_options
+	set main_canvas_elem [canvas $live_canvas.print]
+	try {
+		dict lappend custom_options custom_override zoom
+		dict set custom_options zoom 1.0
+
+		setToRunning_gui "curcanvas" $canvas_id
+
+		drawCanvasContent
+		raiseAll
+
+		return [canvasPostscript $main_canvas_elem 0]
+	} finally {
+		destroy $main_canvas_elem
+
+		set main_canvas_elem $live_canvas
+		set custom_options $options
+
+		setToRunning_gui "curcanvas" $current
+	}
+}
+
+proc canvasPostscript { canvas visible } {
+	# Hidden items contribute neither to Tk's bounding box nor to PostScript.
+	set states {}
+	try {
+		set excluded [$canvas find withtag {grid || selectmark || selectbox || showCfgPopup}]
+		# Tk gives even empty text items a bounding box.
+		foreach item [$canvas find withtag {interface || linklabel || nodelabel}] {
+			if { [string trim [$canvas itemcget $item -text]] == "" } {
+				lappend excluded $item
+			}
+		}
+		# Pseudo-nodes use a zero-size photo. Tk's PostScript image routine
+		# takes log(width) and divides by height, so omit empty photos.
+		foreach item [$canvas find withtag {node || image || node_running}] {
+			if { [$canvas type $item] != "image" } {
+				continue
+			}
+
+			set photo [$canvas itemcget $item -image]
+			if { $photo == "" || [image width $photo] == 0 || [image height $photo] == 0 } {
+				lappend excluded $item
+			}
+		}
+		foreach item $excluded {
+			dict set states $item [$canvas itemcget $item -state]
+			$canvas itemconfigure $item -state hidden
+		}
+
+		if { $visible } {
+			set left [expr {int([$canvas canvasx 0])}]
+			set top [expr {int([$canvas canvasy 0])}]
+			set right [expr {$left + [winfo width $canvas]}]
+			set bottom [expr {$top + [winfo height $canvas]}]
+			set padding 0
+		} else {
+			set bounds [$canvas bbox all]
+			if { $bounds == {} } {
+				# Keep a blank page for an empty canvas.
+				set bounds {0 0 1 1}
+			}
+
+			lassign $bounds left top right bottom
+			set padding 10
+		}
+
+		set width [expr {$right - $left + 2 * $padding}]
+		set height [expr {$bottom - $top + 2 * $padding}]
+
+		# Tk scales uniformly using a single dimension, before rotation.
+		# Fit inside A4 with a 10 mm margin on each side.
+		if { $width * 190 > $height * 277 } {
+			set scale {-pagewidth 277m}
+		} else {
+			set scale {-pageheight 190m}
+		}
+
+		return [$canvas postscript -x [expr {$left - $padding}] -y [expr {$top - $padding}] \
+			-width $width -height $height -rotate yes -pagex 105m -pagey 148.5m {*}$scale]
+	} finally {
+		dict for {item state} $states {
+			$canvas itemconfigure $item -state $state
+		}
+	}
+}
+
 #****f* editor.tcl/printCanvas
 # NAME
 #   printCanvas -- print canvas
@@ -943,12 +1041,14 @@ proc popupBkgApply { wi cnv } {
 #   * w -- print dialog widget
 #****
 proc printCanvas { w } {
-	global sizex sizey main_canvas_elem
-
+	set visible [$w.printframe.visible instate selected]
+	set page [printCanvasPage [getFromRunning_gui "curcanvas"] $visible]
 	set prncmd [$w.printframe.e1 get]
+
 	destroy $w
+
 	set p [open "|$prncmd" WRONLY]
-	puts $p [$main_canvas_elem postscript -height $sizey -width $sizex -x 0 -y 0 -rotate yes -pageheight 297m -pagewidth 210m]
+	puts $p $page
 	close $p
 }
 
@@ -965,7 +1065,7 @@ proc printCanvas { w } {
 #   * entry -- file name
 #****
 proc printCanvasToFile { w entry } {
-	global printFileType main_canvas_elem
+	global printFileType print_scope
 
 	set entry_string [$entry get]
 	if { $entry_string == "" } {
@@ -984,11 +1084,19 @@ proc printCanvasToFile { w entry } {
 		return
 	}
 
-	set start_canvas [getFromRunning_gui "curcanvas"]
+	set curcanvas [getFromRunning_gui "curcanvas"]
+	set visible [expr { $print_scope == "visible" }]
+	if { $print_scope == "all" } {
+		set canvases [getFromRunning_gui "canvas_list"]
+	} else {
+		set canvases [list $curcanvas]
+	}
+
 	set modified_bkp [getFromRunning "modified"]
 	set font_bkp [dict create]
 	foreach annotation_id [getFromRunning_gui "annotation_list"] {
-		if { [getAnnotationType $annotation_id] != "text" } {
+		if { $visible || [getAnnotationCanvas $annotation_id] ni $canvases ||
+			[getAnnotationType $annotation_id] != "text" } {
 			continue
 		}
 
@@ -1010,22 +1118,20 @@ proc printCanvasToFile { w entry } {
 	try {
 		set file_id [file tempfile psname]
 
-		foreach canvas_id [getFromRunning_gui "canvas_list"] {
-			switchCanvas $canvas_id
-
-			set sizex [expr {[lindex [getCanvasSize $canvas_id] 0]}]
-			set sizey [expr {[lindex [getCanvasSize $canvas_id] 1]}]
-
-			puts $file_id [$main_canvas_elem postscript -height $sizey -width $sizex -x 0 -y 0 -rotate yes -pageheight 390m -pagewidth 276m]
+		try {
+			foreach canvas_id $canvases {
+				puts $file_id [printCanvasPage $canvas_id $visible]
+			}
+		} finally {
+			close $file_id
 		}
-		close $file_id
 
 		if { $printFileType == "pdf" } {
 			foreach bad_font "UbuntuMono NotoSans" {
 				catch { exec sed -i -e "s/$bad_font\\(\[^-]\\)/$bad_font-Regular\\1/" $psname }
 			}
 
-			exec ps2pdf -dPDFSETTINGS=/screen $psname $entry_string
+			exec ps2pdf -sPAPERSIZE=a4 -dPDFSETTINGS=/screen $psname $entry_string
 			exec rm $psname
 		} else {
 			exec mv $psname $entry_string
@@ -1042,7 +1148,8 @@ proc printCanvasToFile { w entry } {
 	dict for {annotation_id font} $font_bkp {
 		setAnnotationFont $annotation_id $font
 	}
-	switchCanvas $start_canvas
+
+	switchCanvas $curcanvas
 	setToRunning "modified" $modified_bkp
 
 	if { $msg == "" } {

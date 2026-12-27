@@ -62,13 +62,10 @@ proc refreshToolBarNodes {} {
 #   Redraws all the objects on the current canvas.
 #****
 proc redrawAll {} {
-	global background sizex sizey grid
-	global bkgImage main_canvas_elem
-	global changed
+	global background sizex sizey
+	global main_canvas_elem changed
 
 	set zoom [getActiveOption "zoom"]
-	set curcanvas [getFromRunning_gui "curcanvas"]
-
 	.bottom.zoom config -text "zoom [expr {int($zoom * 100)}]%"
 	set e_sizex [expr {int($sizex * $zoom)}]
 	set e_sizey [expr {int($sizey * $zoom)}]
@@ -78,6 +75,23 @@ proc redrawAll {} {
 		[expr {$e_sizey + $border}]"
 
 	$main_canvas_elem delete all
+	drawCanvasContent
+	$main_canvas_elem config -cursor left_ptr
+
+	redrawGrid
+
+	set changed 0
+}
+
+proc drawCanvasContent {} {
+	global main_canvas_elem
+
+	set curcanvas [getFromRunning_gui "curcanvas"]
+	lassign [getCanvasSize $curcanvas] sizex sizey
+	set zoom [getActiveOption "zoom"]
+
+	set e_sizex [expr {int($sizex * $zoom)}]
+	set e_sizey [expr {int($sizey * $zoom)}]
 
 	set canvasBkgImage [getCanvasBkg $curcanvas]
 	if { [getActiveOption "show_background_image"] && "$canvasBkgImage" != "" } {
@@ -135,12 +149,6 @@ proc redrawAll {} {
 		redrawLink $link_id
 		updateLinkLabel $link_id
 	}
-
-	$main_canvas_elem config -cursor left_ptr
-
-	redrawGrid
-
-	set changed 0
 }
 
 proc getNodeImage { node_id } {
@@ -598,6 +606,12 @@ proc drawLink { link_id } {
 proc drawPseudoLink { link_id } {
 	global invisible main_canvas_elem
 
+	# Only the real endpoint owns an interface label on this half of the link.
+	lassign [linkFromPseudoLink $link_id] - real_node_id
+	if { [getNodeCanvas $real_node_id] != [getFromRunning_gui "curcanvas"] } {
+		return
+	}
+
 	lassign [getLinkPeers_gui $link_id] node1_id node2_id
 
 	set lwidth [getLinkWidth $link_id]
@@ -614,8 +628,7 @@ proc drawPseudoLink { link_id } {
 	set ang [calcAngle $link_id]
 
 	$main_canvas_elem create text 0 0 -tags "linklabel $link_id" -justify center -angle $ang
-	$main_canvas_elem create text 0 0 -tags "interface $node1_id $link_id" -justify center -angle $ang
-	$main_canvas_elem create text 0 0 -tags "interface $node2_id $link_id" -justify center -angle $ang
+	$main_canvas_elem create text 0 0 -tags "interface $real_node_id $link_id" -justify center -angle $ang
 
 	$main_canvas_elem raise linklabel "link || background"
 	$main_canvas_elem raise interface "link || linklabel || background"

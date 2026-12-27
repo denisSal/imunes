@@ -268,15 +268,19 @@ set tmp_command {
 	ttk::entry $w.printframe.e1
 	$w.printframe.e1 insert 0 "lpr"
 	pack $w.printframe.e1 -side top -pady 5 -padx 10 -fill x
+	ttk::checkbutton $w.printframe.visible -variable printVisible \
+		-text "Print visible area of current canvas only"
+	pack $w.printframe.visible -anchor w -padx 10 -pady 5
 }
 .menubar.file add command -label "Print" -underline 0 \
 	-command $tmp_command
 
-global printFileType
+global printFileType printVisible
+set printVisible 0
 set printFileType ps
 
 set tmp_command {
-	global winOS
+	global winOS print_scope
 
 	set w .entry1
 	catch { destroy $w }
@@ -332,6 +336,16 @@ set tmp_command {
 	pack $w.printframe.path.browse -side left -pady 2 -padx 5
 	pack $w.printframe.ftype -anchor w
 	pack $w.printframe.ftype.ps $w.printframe.ftype.pdf -side left -fill x -padx 10
+
+	set print_scope current
+	foreach {scope label} {
+		current "Entire current canvas"
+		visible "Visible area of current canvas"
+		all "All canvases"
+	} {
+		ttk::radiobutton $w.printframe.$scope -variable print_scope -value $scope -text $label
+		pack $w.printframe.$scope -anchor w -padx 10 -pady 2
+	}
 }
 .menubar.file add command -label "Print To File" -underline 9 \
 	-command $tmp_command
