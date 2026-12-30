@@ -1205,7 +1205,7 @@ set main_canvas_elem [canvas $mf.canvas_elem \
 	-bd 0 \
 	-relief sunken \
 	-highlightthickness 0 \
-	-background gray \
+	-background white \
 	-xscrollcommand "$mf.hframe.scroll set" \
 	-yscrollcommand "$mf.vframe.scroll set"]
 
