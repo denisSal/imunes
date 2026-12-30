@@ -214,6 +214,7 @@ attachHelp ".menubar" "IMUNES Menu Bar"
 #
 menu .menubar.file -tearoff 0
 attachHelp ".#menubar,File" "File Menu"
+attachHelp ".#menubar.#menubar#file,project" "Switch project"
 
 .menubar.file add command -label New -underline 0 \
 	-accelerator "Ctrl+N" -command { newProject }
@@ -1045,7 +1046,7 @@ set tmp_command {
 }
 .menubar.widgets add command -label "Custom..." \
 	-underline 0 -command $tmp_command
-attachHelp ".#menubar.#menubar#widgets,[lindex $widget 0]" "IMUNES Widgets"
+attachHelp ".#menubar.#menubar#widgets,Custom..." "Custom widget"
 
 #.menubar.widgets add separator
 #.menubar.widgets add radiobutton -label "Route" \
@@ -1232,10 +1233,10 @@ foreach b $all_annotation_types {
 	$mf.left.annotations add command -image $image -hidemargin 1 \
 		-compound left -label [string totitle $b] \
 		-command "setActiveTool annotation_layer $b"
-	attachHelp "$mf.left.annotations,[string totitle $b]" "[string totitle $b] Annotation Tool"
+	attachHelp "$mf.left.annotations,[string totitle $b]" "[string totitle $b] annotation tool"
 }
 
-attachHelp "$mf.left.annotation_layer" "Annotation Tool"
+attachHelp "$mf.left.annotation_layer" "Annotation tool"
 
 set mask_width 8
 set mask_height 8

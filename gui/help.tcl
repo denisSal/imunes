@@ -212,6 +212,9 @@ set menubarfile_help_strings {
 
 	"<<LEVEL1>><<*>>Quit<<*>><<DHIDE: IMUNES>>" \
 "<<BULLET_EXP>>Exit IMUNES. You may be prompted to save unsaved changes."
+
+	"<<LEVEL1>><<*>>Switch project<<*>>" \
+"<<BULLET_EXP>>Select an open topology to work on it. An asterisk marks a project with unsaved changes."
 }
 lappend array_names "menubarfile"
 
@@ -438,6 +441,9 @@ The pre-existing widgets are:<<FAKENEWLINE>>
 <<LEVEL1>>*View startup logs* - `cat /var/imunes/*/*/{out,err}.log` - Show the startup logs
 <<LEVEL1>>*List files* - `ls` - Show files in the node working directory.
 <<LEVEL1>>*Custom...* - Allows the specification of the custom command that will be executed inside a virtual node."
+
+	"<<LEVEL1>><<*>>Custom widget<<*>>" \
+"<<BULLET_EXP>>Enter a command to run on the node under the pointer. The widget shows its output while the experiment runs."
 }
 lappend array_names "menubarwidgets"
 
@@ -964,7 +970,7 @@ Valid hooks are:<<FAKENEWLINE>>
 	"<<SUBSUBSUBSECTION>><<*>>Docker environment variables<<*>>" \
 "Define environment variables passed to the Docker container when the node is created.<<FAKENEWLINE>>"
 
-	"<<LEVEL1>><<*>>Environment variable enable<<*>>" \
+	"<<LEVEL1>><<*>>Environment variable enabled<<*>>" \
 "<<BULLET_EXP>>Enable or disable this environment variable. Disabled variables are kept in the configuration but are not applied."
 
 	"<<LEVEL1>><<*>>Environment variable name<<*>>" \
@@ -973,7 +979,7 @@ Valid hooks are:<<FAKENEWLINE>>
 	"<<LEVEL1>><<*>>Environment variable value<<*>>" \
 "<<BULLET_EXP>>Value assigned to the environment variable. The value may be left empty."
 
-	"<<LEVEL1>><<*>>Environment variable deleted<<*>>" \
+	"<<LEVEL1>><<*>>Environment variable delete<<*>>" \
 "<<BULLET_EXP>>Delete this environment variable."
 
 	"<<SUBSUBSUBSECTION>>Docker volumes" \
@@ -1122,7 +1128,7 @@ proc showHelp {} {
 	switch -exact [winfo class $hovered_elem] {
 		"Canvas" {
 			set elem_type [lindex [$hovered_elem gettags current] 0]
-			if { $elem_type != "" } {
+			if { [info exists meta($hovered_elem,$elem_type)] } {
 				set key "$hovered_elem,$elem_type"
 			}
 		}
@@ -1142,7 +1148,11 @@ proc showHelp {} {
 			try {
 				$hovered_elem entrycget $menu_idx -label
 			} on ok label_str {
-				set key "$hovered_elem,$label_str"
+				if { [$hovered_elem type $menu_idx] == "radiobutton" && [$hovered_elem entrycget $menu_idx -variable] == "menu_project" } {
+					set key "$hovered_elem,project"
+				} else {
+					set key "$hovered_elem,$label_str"
+				}
 			} on error {} {
 				return
 			}
@@ -1151,16 +1161,14 @@ proc showHelp {} {
 			set col [string trimleft [$hovered_elem identify column $local_x $local_y] "#"]
 
 			set columns [$hovered_elem cget -columns]
-			if { $col == 0 } {
+			if { $col == "" || $col == 0 } {
 				set key "$hovered_elem"
 			} else {
 				set key "$hovered_elem,[lindex $columns $col-1]"
 			}
 		}
 		"TNotebook" {
-			set tab_idx [$hovered_elem index "@$local_x,$local_y"]
-
-			if { $tab_idx == "" } {
+			if { [catch { $hovered_elem index "@$local_x,$local_y" } tab_idx] || $tab_idx == "" } {
 				return
 			}
 

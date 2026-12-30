@@ -2429,7 +2429,7 @@ proc configGUI_advancedVirtOptions { wi node_id virt_types } {
 	set advanced_frame $wi.advanced
 	ttk::frame $advanced_frame -relief groove -borderwidth 2 -padding 2
 	ttk::label $advanced_frame.label -text "Advanced node options:"
-	attachHelp "$advanced_frame.label" "Advanced virt options"
+	attachHelp "$advanced_frame.label" "Advanced node options"
 
 	pack $advanced_frame.label -side left -padx 2
 
@@ -2455,7 +2455,7 @@ proc configGUI_advancedVirtOptions { wi node_id virt_types } {
 	ttk::button $advanced_frame.btn \
 		-text "Advanced options" \
 		-command [lreplace $tmp_command end end $advanced_frame.picker]
-	attachHelp "$advanced_frame.btn" "Advanced virt options"
+	attachHelp "$advanced_frame.btn" "Advanced node options"
 	pack $advanced_frame.btn -side left -padx 7
 
 	if { [llength $virt_types] == 0 } {
