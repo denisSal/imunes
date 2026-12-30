@@ -366,7 +366,7 @@ if { $initMode == 1 } {
 	exit
 }
 
-if { $remote_error == "" && $execMode == "batch" } {
+if { $remote_error == "" && $execMode == "batch" && ! $convert_json } {
 	set err [checkSysPrerequisites]
 	if { $err != "" } {
 		sputs stderr $err
