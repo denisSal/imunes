@@ -78,7 +78,7 @@ set main_window_help_strings {
 "<<BULLET_EXP>>Contains menus for controlling and manipulating various options regarding the GUI, currently opened topology and running experiment. The specific components of each menu in the menu bar are explained in more detail in documentation section [Menu Bar Reference]<<IHIDE:(#menu-bar-reference)>>."
 
 	"<<LEVEL1>><<DHIDE:IMUNES >><<*>>Canvas<<*>>" \
-"<<BULLET_EXP>>The main workspace where topology elements are created, positioned and connected. The canvas is explained in more detail in documentation sections [Working with IMUNES Canvas]<<IHIDE:(#working-with-imunes-canvas)>> and [IMUNES Canvas Reference]<<IHIDE:(#imunes-canvas-reference)>>."
+"<<BULLET_EXP>>Drag with the middle mouse button to pan. Scroll vertically, or hold Shift to scroll horizontally. Hold Ctrl and scroll to zoom around the pointer. Each canvas remembers its position. Right-click empty space to reset the view."
 
 	"<<LEVEL1>><<DHIDE:IMUNES >><<*>>Toolbar<<*>>" \
 "<<BULLET_EXP>>Contains all functional tools in the upper section and drawing tools in the lower section. The toolbox is explained in more detail in documentation section [Toolbox]<<IHIDE:(#toolbox)>> and its specific elements in section [Toolbox Reference]<<IHIDE:(#toolbox-reference)>>."
@@ -87,7 +87,7 @@ set main_window_help_strings {
 "<<BULLET_EXP>>Displays information about the current topology and experiment. The status bar is explained in more detail in documentation section [Status Bar Reference]<<IHIDE:(#status-bar-reference)>>"
 
 	"<<LEVEL1>><<DHIDE:IMUNES >><<*>>Topology Tree<<*>>" \
-"<<BULLET_EXP>>Hidden by default. Displays information about the current topology and experiment in *Tree View*. The topology tree view is explained in more detaial in documentation section [Topology Tree]<<IHIDE:(#topology-tree)>>."
+"<<BULLET_EXP>>Press Ctrl+F to search the topology. Select a node to locate it on its canvas, or double-click to open its configuration. Use Pan to node to center it."
 }
 lappend array_names "main_window"
 
@@ -248,6 +248,9 @@ set menubaredit_help_strings {
 
 	"<<LEVEL1>><<*>>Editor preferences<<*>><<DHIDE: menu>>" \
 "<<BULLET_EXP>>Configure IMUNES default/custom/current global options."
+
+	"<<LEVEL1>><<*>>Find nodes<<*>>" \
+"<<BULLET_EXP>>Press Ctrl+F to open the topology tree and focus the search field. Search across all canvases by field name or value, including IP and MAC addresses. Matching ignores case. Clear the field to restore the full tree."
 }
 lappend array_names "menubaredit"
 
@@ -270,12 +273,6 @@ set menubarcanvas_help_strings {
 	"<<LEVEL1>><<*>>Delete<<*>><<DHIDE: canvas>>" \
 "<<BULLET_EXP>>Delete the current canvas and all elements placed on it."
 
-	"<<LEVEL1>><<*>>Resize<<*>><<DHIDE: canvas>>" \
-"<<BULLET_EXP>>Change the dimensions of the current canvas."
-
-	"<<LEVEL1>><<DHIDE:Canvas >><<*>>Background image<<*>>" \
-"<<BULLET_EXP>>Configure the background image displayed on the current canvas."
-
 	"<<LEVEL1>><<*>>Previous<<*>><<DHIDE: canvas>>" \
 "<<BULLET_EXP>>Switch to the previous canvas."
 
@@ -287,6 +284,9 @@ set menubarcanvas_help_strings {
 
 	"<<LEVEL1>><<*>>Last<<*>><<DHIDE: canvas>>" \
 "<<BULLET_EXP>>Switch to the last canvas."
+
+	"<<LEVEL1>><<*>>Reset pan and zoom<<*>>" \
+"<<BULLET_EXP>>Return the current canvas to the origin and restore the zoom from your preferences, normally 100%. The positions of nodes and annotations stay the same."
 }
 lappend array_names "menubarcanvas"
 
@@ -582,6 +582,9 @@ lappend array_names "annotationtools"
 set node_help_strings {
 	"<<SUBSUBSECTION>>IMUNES Nodes" \
 "Network devices and virtual systems that make up the topology. Double-click a node to configure it."
+
+	"<<LEVEL1>><<*>>Node label<<*>>" \
+"<<BULLET_EXP>>Drag the label to reposition it independently of the node. Use View to show or hide all node labels."
 }
 lappend array_names "node"
 
@@ -597,6 +600,15 @@ set link_help_strings {
 
 	"<<SUBSUBSUBSECTION>>Segment links" \
 "Individual link segments that can be adjusted to modify link appearance on the canvas."
+
+	"<<LEVEL1>><<*>>Link label<<*>>" \
+"<<BULLET_EXP>>Shows the configured link properties. Use View to show or hide link labels."
+
+	"<<LEVEL1>><<*>>Edit link jitter<<*>>" \
+"<<BULLET_EXP>>Change how the delay varies from packet to packet on this link."
+
+	"<<LEVEL1>><<*>>Clear link jitter<<*>>" \
+"<<BULLET_EXP>>Remove the jitter settings from this link while keeping its other properties."
 }
 lappend array_names "link"
 
@@ -1012,6 +1024,12 @@ set misc_help_strings {
 <<LEVEL1>>`Custom options` - Options loaded from .rc files (`/etc/imunes/config`, `\$HOME/.imunes.rc` if it exists, otherwise `\$XDG_CONFIG_HOME/imunes/config`, `./.imunes.rc`, `/etc/imunes/override` - in that order). Apply button will save the configured options to the last loaded existing .rc file - not including /etc/imunes/override.
 
 <<LEVEL1>>`Topology options` - Options loaded from, and saved to the .imn file - some options cannot be saved."
+
+	"<<LEVEL1>><<*>>Matching configuration<<*>>" \
+"<<BULLET_EXP>>Select a node to see the fields and values that matched. A path such as nodes.n1.ifaces.ifc1.mac identifies the field. Select the Nodes row to see every match."
+
+	"<<LEVEL1>><<*>>Pan to node<<*>>" \
+"<<BULLET_EXP>>Center the selected node without changing the zoom level. IMUNES switches canvases if necessary. Select a node first to enable this button."
 }
 lappend array_names "misc"
 

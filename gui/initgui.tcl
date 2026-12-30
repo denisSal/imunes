@@ -405,6 +405,7 @@ bind . <Control-d> selectAdjacent
 .menubar.edit add command -label "Find nodes" -underline 0 \
 	-accelerator "Ctrl+F" -command focusTopologyTreeSearch
 bind . <Control-f> focusTopologyTreeSearch
+attachHelp ".#menubar.#menubar#edit,Find nodes" "Find nodes"
 .menubar.edit add command -label "Editor preferences" \
 	-accelerator "Ctrl+P" -underline 0 -command editorPreferences_gui
 attachHelp ".#menubar.#menubar#edit,Editor preferences" "Editor preferences menu"
@@ -1291,6 +1292,8 @@ attachHelp "$main_canvas_elem" "IMUNES Canvas"
 attachHelp "$main_canvas_elem,selectmark" "IMUNES Canvas"
 attachHelp "$main_canvas_elem,grid" "Canvas Grid"
 attachHelp "$main_canvas_elem,node" "IMUNES Nodes"
+attachHelp "$main_canvas_elem,nodelabel" "Node label"
+attachHelp "$main_canvas_elem,linklabel" "Link label"
 attachHelp "$main_canvas_elem,link" "IMUNES links"
 attachHelp "$main_canvas_elem,point" "Segment links"
 attachHelp "$main_canvas_elem,interface" "IMUNES interfaces"

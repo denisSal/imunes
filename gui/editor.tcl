@@ -573,6 +573,9 @@ proc topologyElementsTree {} {
 		grid $f.controls.pan -columnspan 2 -sticky e -padx 4 -pady {0 4}
 		grid columnconfigure $f.controls 1 -weight 1
 		pack $f.controls -side top -fill x
+		attachHelp "$f.controls.label" "Find nodes"
+		attachHelp "$f.controls.search" "Find nodes"
+		attachHelp "$f.controls.pan" "Pan to node"
 
 		ttk::frame $f.matches
 		ttk::label $f.matches.label -text "Matching configuration"
@@ -583,6 +586,8 @@ proc topologyElementsTree {} {
 		grid $f.matches.details $f.matches.scroll -sticky nsew
 		grid columnconfigure $f.matches 0 -weight 1
 		grid rowconfigure $f.matches 1 -weight 1
+		attachHelp "$f.matches.label" "Matching configuration"
+		attachHelp "$f.matches.details" "Matching configuration"
 
 		# Keep text editing local while allowing project shortcuts.
 		foreach widget [list $f.controls.search $f.matches.details] {

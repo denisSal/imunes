@@ -492,6 +492,8 @@ proc button3link { x y } {
 		#
 		.button3menu add command -label "Clear link jitter" \
 			-command "linkJitterReset $link_id"
+		attachHelp ".button3menu,Edit link jitter" "Edit link jitter"
+		attachHelp ".button3menu,Clear link jitter" "Clear link jitter"
 	}
 
 	#
@@ -1634,6 +1636,7 @@ proc button3background { x y } {
 
 	.button3menu add command -label "Reset pan and zoom" \
 		-command "resetCanvasView"
+	attachHelp ".button3menu,Reset pan and zoom" "Reset pan and zoom"
 
 	set x [winfo pointerx .]
 	set y [winfo pointery .]
