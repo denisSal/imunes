@@ -1358,7 +1358,6 @@ $main_canvas_elem bind text <Return> "textInsert \\n"
 
 $main_canvas_elem bind route <Any-Enter> "anyLeave"
 $main_canvas_elem bind route <Any-Leave> "anyLeave"
-$main_canvas_elem bind showCfgPopup <Any-Leave> "anyLeave"
 $main_canvas_elem bind text <Any-Leave> "anyLeave"
 
 $main_canvas_elem bind selectmark <Any-Enter> "selectmarkEnter %x %y"

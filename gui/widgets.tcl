@@ -35,130 +35,57 @@ proc showCfg { node_id } {
 		return
 	}
 
-	#Determine node coordinates
-	set coords [getNodeCoords $node_id]
-	set x [expr [lindex $coords 0] + 30]
-	set y [expr [lindex $coords 1] + 30]
-
 	#Execute command on selected node and save the command output
 	set output [execCmdNode $node_id "timeout 0.1 $showCfg"]
 	set title "$node_id# $showCfg\n"
 	append title $output
 
 	#Call showCfgPopup
-	showCfgPopup $node_id $title $x $y
+	showCfgPopup $node_id $title
 }
 
 #****f* editor.tcl/showCfgPopup
 # NAME
 #   showCfgPopup -- show configure popup
 # SYNOPSIS
-#   showCfg $node_id $title $x $y
+#   showCfgPopup $node_id $title
 # FUNCTION
 #   This procedure shows popup window
 # INPUTS
 #   * node_id -- node id
 #   * title -- text that is going to be displayed
-#   * x -- x coordinate
-#   * y -- y coordinate
 #****
-proc showCfgPopup { node_id title x y } {
+proc showCfgPopup { node_id title } {
 	global defaultFontSize main_canvas_elem
 
-	#Therecan be shown only one popup at the time
-	$main_canvas_elem delete -withtag showCfgPopup
-	#Show command output
-	set popup [$main_canvas_elem create text $x $y \
-		-text $title -tag "showCfgPopup" \
-		-font "Courier $defaultFontSize" -justify left -anchor nw]
-
-	#Create frame for the command output
-	lassign [$main_canvas_elem bbox $popup] x1 y1 x2 y2
-	set x1 [expr {$x1 - 5}]
-	set y1 [expr {$y1 - 5}]
-	set x2 [expr {$x2 + 5}]
-	set y2 [expr {$y2 + 5}]
-	$main_canvas_elem create rectangle $x1 $y1 $x2 $y2 -fill "#CECECE" -tag "showCfgPopup"
-	$main_canvas_elem raise $popup
-
-	#If popup goes beyond the canvas borders move it up and/or left
-	set width [expr {abs($x2 - $x1)}]
-	set height [expr {abs($y2 - $y1)}]
-	set maxRight [winfo width $main_canvas_elem]
-	set maxDown [winfo height $main_canvas_elem]
-	set change 0
-	set newX $x
-	set newY $y
-
-	lassign [getCanvasSize [getFromRunning_gui "curcanvas"]] sizex sizey
+	set zoom [getActiveOption "zoom"]
 	lassign [getNodeCoords $node_id] nodeX nodeY
-	lassign [$main_canvas_elem cget -scrollregion] rx1 ry1 rx2 ry2
+	set x [expr {$nodeX * $zoom}]
+	set y [expr {$nodeY * $zoom}]
+	lassign [viewToCanvasCoords {0 0}] left top
+	set width [winfo width $main_canvas_elem]
+	set height [winfo height $main_canvas_elem]
 
-	lassign [lmap n [$main_canvas_elem xview] {expr {round($n * ($rx2 - $rx1) + $rx1)}}] vx1 vx2
-	lassign [lmap n [$main_canvas_elem yview] {expr {round($n * ($ry2 - $ry1) + $ry1)}}] vy1 vy2
-
-	set vwidth [expr {abs($vx2 - $vx1)}]
-	set vheight [expr {abs($vy2 - $vy1)}]
-
-	set shift 40
-
-	if { $nodeX > [expr {$vx1 + $vwidth/2 + 10}] } {
-		set newX [expr {$vx1+$shift}]
-	} else {
-		set newX [expr {$vx2-$width-$shift}]
-	}
-
-	if { $nodeY > [expr {$vy1 + $vheight/2 + 10}] } {
-		set newY [expr {$vy1+$shift}]
-	} else {
-		set newY [expr {$vy2-$height-$shift}]
-	}
-
-	if {
-		$nodeX > [expr {$newX-$shift}] &&
-		$nodeX < [expr {$newX+$width+$shift}] &&
-		$nodeY > [expr {$newY-$shift}] &&
-		$nodeY < [expr {$newY+$height+$shift}]
-	} {
-		return
-	}
-
-	if { $x2 > $vx2 || $y2 > $vy2 } {
-		deleteAndShowPopup $title $newX $newY
-
-		return
-	}
-}
-
-#****f* editor.tcl/deleteAndShowPopup
-# NAME
-#   deleteAndShowPopup -- delete and show popup
-# SYNOPSIS
-#   deleteAndShowPopup $title $x $y
-# FUNCTION
-#   Deletes configuration popup and creates it again.
-# INPUTS
-#   * title -- text that is going to be displayed
-#   * x -- x coordinate
-#   * y -- y coordinate
-#****
-proc deleteAndShowPopup { title x y } {
-	global defaultFontSize main_canvas_elem
-
-	$main_canvas_elem delete -withtag showCfgPopup
-	#Show command output
-	set popup [$main_canvas_elem create text $x $y \
-		-text $title -tag "showCfgPopup" \
-		-font "Courier $defaultFontSize" -justify left -anchor nw]
-
-	#Create frame for the command output
-	set box [$main_canvas_elem bbox $popup]
-	set x1 [expr {[lindex $box 0] - 5}]
-	set y1 [expr {[lindex $box 1] - 5}]
-	set x2 [expr {[lindex $box 2] + 5}]
-	set y2 [expr {[lindex $box 3] + 5}]
-	$main_canvas_elem create rectangle $x1 $y1 $x2 $y2 -fill "#CECECE" -tag "showCfgPopup"
+	$main_canvas_elem delete showCfgPopup
+	# Keep the node under the pointer current even when the popup covers it.
+	set popup [$main_canvas_elem create text 0 0 -text $title -tags showCfgPopup \
+		-width [expr {max(1, $width - 20)}] -font "Courier $defaultFontSize" -anchor nw -state disabled]
+	lassign [$main_canvas_elem bbox $popup] x1 y1 x2 y2
+	$main_canvas_elem create rectangle [expr {$x1 - 5}] [expr {$y1 - 5}] \
+		[expr {$x2 + 5}] [expr {$y2 + 5}] -fill "#CECECE" -tags showCfgPopup -state disabled
 	$main_canvas_elem raise $popup
+
+	# Prefer the lower right, flip each axis independently, then clamp to the view.
+	lassign [$main_canvas_elem bbox showCfgPopup] x1 y1 x2 y2
+	set w [expr {$x2 - $x1}]
+	set h [expr {$y2 - $y1}]
+	set right [expr {$left + $width}]
+	set bottom [expr {$top + $height}]
+	set px [expr {$x + 30 + $w <= $right ? $x + 30 : $x - 30 - $w}]
+	set py [expr {$y + 30 + $h <= $bottom ? $y + 30 : $y - 30 - $h}]
+	$main_canvas_elem move showCfgPopup \
+		[expr {max($left, min($px, $right - $w)) - $x1}] \
+		[expr {max($top, min($py, $bottom - $h)) - $y1}]
 }
 
 #****f* editor.tcl/showRoute
