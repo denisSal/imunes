@@ -783,8 +783,8 @@ proc segmentLinkGUI { link_id x y } {
 	set new_point_id [newObjectId [cfgGet "gui" "points"] "p"]
 	setLinkPoints_gui $link_id [linsert $points $new_point_idx $new_point_id]
 
-	set x [expr { int(0.5 * ($x1 + $x2)) }]
-	set y [expr { int(0.5 * ($y1 + $y2)) }]
+	set x [expr { 0.5 * ($x1 + $x2) }]
+	set y [expr { 0.5 * ($y1 + $y2) }]
 	lassign [snapCoordsToGrid $x $y] x y
 	setPoint_gui $new_point_id "$x $y"
 

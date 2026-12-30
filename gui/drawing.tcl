@@ -2216,8 +2216,8 @@ proc drawGradientCircle { image_obj palette image_width image_height } {
 proc snapCoordsToGrid { x y } {
 	global grid
 
-	set snapped_x [expr { round($x / $grid) * $grid }]
-	set snapped_y [expr { round($y / $grid) * $grid }]
+	set snapped_x [expr { round($x / double($grid)) * $grid }]
+	set snapped_y [expr { round($y / double($grid)) * $grid }]
 
 	return "[expr { int($snapped_x) }] [expr { int($snapped_y) }]"
 }
