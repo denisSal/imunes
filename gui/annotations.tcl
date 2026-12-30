@@ -171,6 +171,11 @@ proc popupAnnotationDialog { annotation_id new_type modify } {
 				$border_width_label_elem $border_width_elem \
 				-side left -padx 2 -pady 2 -anchor w -fill x
 			pack $border_frame -side top -fill x
+			attachHelp "$border_button_elem" "Annotation border"
+			attachHelp "$border_width_elem" "Annotation border"
+			attachHelp "$border_color_label_elem" "Annotation border"
+			attachHelp "$border_label_elem" "Annotation border"
+			attachHelp "$border_width_label_elem" "Annotation border"
 
 			if { $annotation_type == "rectangle" } {
 				lassign [lmap n $annotation_coords {expr int($n / [getActiveOption "zoom"])}] x1 y1 x2 y2
@@ -197,6 +202,8 @@ proc popupAnnotationDialog { annotation_id new_type modify } {
 					-from 0 -to $max_rad
 				$radius_scale_elem set $corner_radius
 				dict set callback_elems "corner_radius" $radius_scale_elem
+				attachHelp "$radius_scale_elem" "Corner radius"
+				attachHelp "$radius_label_elem" "Corner radius"
 
 				pack $radius_frame -side top -fill x
 				pack $radius_label_elem -side top -fill x
@@ -241,6 +248,8 @@ proc popupAnnotationDialog { annotation_id new_type modify } {
 			pack $width_frame $width_label_elem $width_elem \
 				-side left -padx 2 -pady 2 -anchor w -fill x
 			pack $width_frame -side top -fill x
+			attachHelp "$width_elem" "Stroke width"
+			attachHelp "$width_label_elem" "Stroke width"
 		}
 
 		"text" {
@@ -315,6 +324,11 @@ proc popupAnnotationDialog { annotation_id new_type modify } {
 			pack $bg_color_enable -side left -pady 2 -padx 5
 			pack $font_button_elem -side right -pady 2
 			pack $design_frame -side top -fill x
+			attachHelp "$input_entry_elem" "Annotation text"
+			attachHelp "$font_button_elem" "Annotation font"
+			attachHelp "$colors_button_elem" "Text color"
+			attachHelp "$bg_colors_button_elem" "Text background"
+			attachHelp "$bg_color_enable" "Text background"
 		}
 
 		"image" {
@@ -449,10 +463,24 @@ proc popupAnnotationDialog { annotation_id new_type modify } {
 			pack $options_button_4 -anchor w
 
 			pack $main_frame -fill both
+			attachHelp "$file_chooser_filename_elem" "Choose image"
+			attachHelp "$file_chooser_button_elem" "Choose image"
+			attachHelp "$file_chooser_label" "Choose image"
+			attachHelp "$preview_elem" "Choose image"
+			attachHelp "$options_button_1" "Stretch image"
+			attachHelp "$options_button_2" "Fit image"
+			attachHelp "$options_button_3" "Crop image"
+			attachHelp "$options_button_4" "Match image size"
 		}
 	}
 
 	set apply_cmd "popupAnnotationApply $annotation_id [list $callback_elems]"
+	if { $annotation_type in {rectangle oval freeform} } {
+		attachHelp $colors_label_elem "Annotation color"
+		attachHelp $color_preview_elem "Annotation color"
+		attachHelp $colors_button_elem "Annotation color"
+	}
+
 	set cancel_cmd "popupAnnotationCancel $annotation_id $top_window"
 	# Modify existing annotation or add a new one?
 	if { $modify == "true" } {
@@ -478,6 +506,8 @@ proc popupAnnotationDialog { annotation_id new_type modify } {
 	pack $apply_button_elem -side left -expand 1 -anchor e
 	pack $cancel_button_elem -side right -expand 1 -anchor w
 	pack $buttons_frame -side bottom
+	attachHelp "$apply_button_elem" "Apply annotation"
+	attachHelp "$cancel_button_elem" "Cancel annotation"
 
 	bind $top_window <Key-Escape> $cancel_cmd
 	bind $top_window <Shift-Return> $apply_cmd
@@ -938,6 +968,15 @@ proc button3annotation { type x y { annotation_id "" } } {
 	.button3menu delete 0 end
 
 	set menutext "$type $annotation_id"
+	attachHelp ".button3menu,Configure $menutext" "Configure annotation"
+	attachHelp ".button3menu,Delete $menutext" "Delete annotation"
+	attachHelp ".button3menu,Locked position" "Locked position"
+	attachHelp ".button3menu,Hidden" "Hidden"
+	attachHelp ".button3menu,Move to" "Move to canvas"
+	attachHelp ".button3menu,Bring to top" "Annotation order"
+	attachHelp ".button3menu,Send to bottom" "Annotation order"
+	attachHelp ".button3menu,Level up" "Annotation order"
+	attachHelp ".button3menu,Level down" "Annotation order"
 	.button3menu add command -label "Configure $menutext" \
 		-command "annotationConfig $annotation_id"
 	.button3menu add command -label "Delete $menutext" \

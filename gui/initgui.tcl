@@ -1301,6 +1301,7 @@ attachHelp "$main_canvas_elem,text" "IMUNES text annotations"
 attachHelp "$main_canvas_elem,oval" "IMUNES oval annotations"
 attachHelp "$main_canvas_elem,rectangle" "IMUNES rectangle annotations"
 attachHelp "$main_canvas_elem,freeform" "IMUNES freeform annotations"
+attachHelp "$main_canvas_elem,image" "IMUNES image annotations"
 
 canvas $mf.hframe.t \
 	-width 160 \

@@ -624,6 +624,72 @@ set annotation_help_strings {
 
 	"<<SUBSUBSUBSECTION>>IMUNES freeform annotations" \
 "Freehand drawings."
+
+	"<<LEVEL1>><<*>>IMUNES image annotations<<*>>" \
+"<<BULLET_EXP>>Double-click the image to choose a file or change how it fits its frame. To use it as a background, send it to the bottom and lock its position."
+
+	"<<LEVEL1>><<*>>Configure annotation<<*>>" \
+"<<BULLET_EXP>>Edit the appearance of the selected annotation. Apply the changes to see them on the canvas."
+
+	"<<LEVEL1>><<*>>Delete annotation<<*>>" \
+"<<BULLET_EXP>>Remove the selected objects from the canvas."
+
+	"<<LEVEL1>><<*>>Locked position<<*>>" \
+"<<BULLET_EXP>>Prevent accidental moves while editing nearby objects. Clear this option to move the annotation again."
+
+	"<<LEVEL1>><<*>>Hidden<<*>>" \
+"<<BULLET_EXP>>Hide the annotation without deleting it. Use View > Show Hidden Annotations to find it again."
+
+	"<<LEVEL1>><<*>>Annotation order<<*>>" \
+"<<BULLET_EXP>>Level up and Level down move the annotation one layer at a time. Bring to top and Send to bottom move it to the front or back. The grid also has a layer."
+
+	"<<LEVEL1>><<*>>Move to canvas<<*>>" \
+"<<BULLET_EXP>>Move the selection to another canvas in this topology. Choose the destination by name."
+
+	"<<LEVEL1>><<*>>Annotation color<<*>>" \
+"<<BULLET_EXP>>Choose the fill color for a rectangle or oval, or the stroke color for a freeform line."
+
+	"<<LEVEL1>><<*>>Annotation border<<*>>" \
+"<<BULLET_EXP>>Choose the outline color and width. A width of zero removes the outline."
+
+	"<<LEVEL1>><<*>>Corner radius<<*>>" \
+"<<BULLET_EXP>>Drag the slider to round the corners of the rectangle. Set it to zero for square corners."
+
+	"<<LEVEL1>><<*>>Stroke width<<*>>" \
+"<<BULLET_EXP>>Choose the thickness of the freeform line."
+
+	"<<LEVEL1>><<*>>Annotation text<<*>>" \
+"<<BULLET_EXP>>Enter the text to display on the canvas. Press Return to start another line."
+
+	"<<LEVEL1>><<*>>Annotation font<<*>>" \
+"<<BULLET_EXP>>Choose the typeface, size and style for the annotation text."
+
+	"<<LEVEL1>><<*>>Text color<<*>>" \
+"<<BULLET_EXP>>Choose the color of the letters. The background color is controlled separately."
+
+	"<<LEVEL1>><<*>>Text background<<*>>" \
+"<<BULLET_EXP>>Enable the background to place a solid color behind the text. Use Background to choose that color."
+
+	"<<LEVEL1>><<*>>Choose image<<*>>" \
+"<<BULLET_EXP>>Browse for an image and check the preview before applying. IMUNES stores a copy in the topology."
+
+	"<<LEVEL1>><<*>>Stretch image<<*>>" \
+"<<BULLET_EXP>>Fill the entire frame. The width and height scale independently, so the image may look distorted."
+
+	"<<LEVEL1>><<*>>Fit image<<*>>" \
+"<<BULLET_EXP>>Scale the whole image to fit inside the frame without changing its proportions."
+
+	"<<LEVEL1>><<*>>Crop image<<*>>" \
+"<<BULLET_EXP>>Keep the original image size and show only the part that fits inside the frame."
+
+	"<<LEVEL1>><<*>>Match image size<<*>>" \
+"<<BULLET_EXP>>Size the frame to the original image and prevent independent resizing of the frame."
+
+	"<<LEVEL1>><<*>>Apply annotation<<*>>" \
+"<<BULLET_EXP>>Save the annotation settings in the current topology and close this window."
+
+	"<<LEVEL1>><<*>>Cancel annotation<<*>>" \
+"<<BULLET_EXP>>Close this window without applying the changes."
 }
 lappend array_names "annotation"
 
