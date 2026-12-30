@@ -1922,6 +1922,10 @@ proc button3background { x y } {
 		}
 	}
 
+	.button3menu add separator
+	.button3menu add command -label "Reset pan and zoom" \
+		-command "resetCanvasView"
+
 	#
 	# Finally post the popup menu on current pointer position
 	#
