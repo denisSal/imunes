@@ -366,23 +366,12 @@ proc getImageData { img } {
 
 #****f* canvas.tcl/setImageZoomData
 # NAME
-#   setImageZoomData -- set image zoom data
+#   setImageZoomData -- store resized image data
 # SYNOPSIS
-#   setImageZoomData $img $path $zoom
-# FUNCTION
-#   Sets image zoom data.
-# INPUTS
-#   * img -- image variable
-#   * path -- path to image file
-#   * zoom -- zoom percentage
+#   setImageZoomData $img $data $zoom
 #****
-proc setImageZoomData { img path zoom } {
-	set f [open $path]
-	fconfigure $f -translation binary
-
-	set data [read -nonewline $f]
+proc setImageZoomData { img data zoom } {
 	set enc_data [base64::encode -maxlen 0 $data]
-	#set enc_data [string map {"\n" "\n          "} $enc_data]
 
 	cfgSet "gui" "images" $img "zoom_$zoom" $enc_data
 }

@@ -165,26 +165,16 @@ proc getCachedImage { image_var zoom } {
 		return $image_var
 	}
 
-    set int_zoom [expr {
-        min(100, max(1, int(round($zoom * 10.0))))
-    }]
+	set percent [expr { $zoom * 100.0 }]
+	set image_to_draw [dictGet $cached_images $image_var $percent]
+	if { $image_to_draw != "" } {
+		return $image_to_draw
+	}
 
-	set image_to_draw [dictGet $cached_images $image_var $int_zoom]
-    if { $image_to_draw != "" } {
-        return $image_to_draw
-    }
+	set scaled_image [imageResize $image_var "" "" $percent]
+	set cached_images [dictSet $cached_images $image_var $percent $scaled_image]
 
-    set tmp_scaled_image [image create photo]
-    $tmp_scaled_image copy $image_var -zoom $int_zoom $int_zoom
-
-    set scaled_image [image create photo]
-    $scaled_image copy $tmp_scaled_image -subsample 10 10
-
-    image delete $tmp_scaled_image
-
-    set cached_images [dictSet $cached_images $image_var $int_zoom $scaled_image]
-
-    return $scaled_image
+	return $scaled_image
 }
 
 proc getImportedImage { image_name icon_size } {
@@ -2385,6 +2375,18 @@ proc imageResize { image_obj width height { percent "" } } {
 	set src_w [image width $image_obj]
 	set src_h [image height $image_obj]
 
+	if { $percent != "" } {
+		set width [expr {int(ceil($src_w * $percent / 100.0))}]
+		set height [expr {int(ceil($src_h * $percent / 100.0))}]
+	}
+
+	if { $src_w == 0 || $src_h == 0 } {
+		return [image create photo]
+	}
+
+	set width [expr {max(1, $width)}]
+	set height [expr {max(1, $height)}]
+
 	if { $hasIM && ($src_w >= 128 || $src_h >= 128) } {
 		if { $winOS } {
 			# TODO: test
@@ -2410,50 +2412,40 @@ proc imageResize { image_obj width height { percent "" } } {
 		return [image create photo -data $data]
 	}
 
-	# fastest scaling?
-	if { 1 } {
-		set int_scale_w [expr {
-			min(100, max(1, int(round( 10.0 * $width / $src_w))))
-		}]
-
-		set int_scale_h [expr {
-			min(100, max(1, int(round( 10.0 * $height / $src_h))))
-		}]
-
-		set tmp_scaled_image [image create photo]
-		$tmp_scaled_image copy $image_obj -zoom $int_scale_w $int_scale_h
-
-		set resized_image_obj [image create photo]
-		$resized_image_obj copy $tmp_scaled_image -subsample 10 10
-
-		image delete $tmp_scaled_image
-
-		return $resized_image_obj
+	# Copy strips so Tk never has to allocate a fully zoomed intermediate image.
+	set horizontal_image $image_obj
+	if { $width != $src_w } {
+		set horizontal_image [image create photo -width $width -height $src_h]
 	}
 
-	# fallback
-	set resized_image_obj [image create photo \
-		-width $width \
-		-height $height]
-
-	for {set y 0} {$y < $height} {incr y} {
-		set sy [expr { int($y * $src_h / $height) }]
-
-		for {set x 0} {$x < $width} {incr x} {
-			set sx [expr {int($x * $src_w / $width)}]
-
-			lassign [$image_obj get $sx $sy] r g b
-
-			if { [$image_obj transparency get $sx $sy] } {
-				# Transparent pixel
-				$resized_image_obj transparency set $x $y 1
-			} else {
-				# Opaque pixel
-				set color [format "#%02x%02x%02x" $r $g $b]
-				$resized_image_obj put $color -to $x $y
+	try {
+		if { $horizontal_image != $image_obj } {
+			for {set x 0} {$x < $width} {incr x} {
+				set sx [expr {$x * $src_w / $width}]
+				$horizontal_image copy $image_obj -from $sx 0 [expr {$sx + 1}] $src_h -to $x 0
 			}
+		}
+
+		set resized_image [image create photo -width $width -height $height]
+		try {
+			if { $height == $src_h } {
+				$resized_image copy $horizontal_image
+			} else {
+				for {set y 0} {$y < $height} {incr y} {
+					set sy [expr {$y * $src_h / $height}]
+					$resized_image copy $horizontal_image -from 0 $sy $width [expr {$sy + 1}] -to 0 $y
+				}
+			}
+		} on error {msg options} {
+			image delete $resized_image
+
+			return -options $options $msg
+		}
+	} finally {
+		if { $horizontal_image != $image_obj } {
+			image delete $horizontal_image
 		}
 	}
 
-	return $resized_image_obj
+	return $resized_image
 }
