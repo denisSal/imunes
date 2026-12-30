@@ -983,7 +983,7 @@ proc selectmarkLeave { x y } {
 #   * img -- variable that contains the image data in the memory
 #****
 proc backgroundImage { img } {
-	global sizex sizey main_canvas_elem
+	global sizex sizey main_canvas_elem hasIM
 
 	set zoom [getActiveOption "zoom"]
 	set e_sizex [expr {int($sizex * $zoom)}]
@@ -1012,82 +1012,21 @@ proc backgroundImage { img } {
 	set factor [expr int($factor)]
 
 	if { $factor != 100 } {
-		if { [getImageZoomData $img $factor] != "" } {
-			image create photo Photo -data [getImageZoomData $img $factor]
+		set scaled_data [getImageZoomData $img $factor]
+		if { $scaled_data != "" } {
+			image create photo Photo -data $scaled_data
 			set image Photo
 		} else {
-			set image [image% Photo $factor $img]
+			set image [imageResize Photo "" "" $factor]
+			if { $hasIM && ($image_h >= 128 || $image_w >= 128) } {
+				setImageZoomData $img [$image data -format png] $factor
+			}
 		}
 	} else {
 		set image Photo
 	}
 
 	$main_canvas_elem create image 0 0 -anchor nw -image $image -tags "background"
-}
-
-#****f* annotations.tcl/image%
-# NAME
-#   image% -- image percentage
-# SYNOPSIS
-#   image% $image $percent $img_name
-# FUNCTION
-#   Scales the background image to the specified percentage.
-# INPUTS
-#   * image -- image data
-#   * percent -- percantage
-#   * img_name -- image name
-#****
-proc image% { image percent img_name } {
-	global hasIM winOS
-
-	set image_h [image height $image]
-	set image_w [image width $image]
-	if { $hasIM && [expr {$image_h > 100 || $image_w > 100}] } {
-		set fname "original.gif"
-		$image write $fname
-		if { ! $winOS } {
-			exec magick $fname -resize $percent\% zoom_$percent.gif
-		} else {
-			exec cmd /c magick $fname -resize $percent\% zoom_$percent.gif
-		}
-
-		set im2 [image create photo -file zoom_$percent.gif]
-		setImageZoomData $img_name zoom_$percent.gif $percent
-		if { ! $winOS } {
-			exec rm $fname zoom_$percent.gif
-		} else {
-			catch { exec cmd /c del $fname zoom_$percent.gif } err
-		}
-	} else {
-		set deno [gcd $percent 100]
-		set zoom [expr {$percent/$deno}]
-		set subsample [expr {100/$deno}]
-
-		set im1 [image create photo]
-		$im1 copy $image -zoom $zoom
-
-		set im2 [image create photo]
-		$im2 copy $im1 -subsample $subsample
-
-		image delete $im1
-	}
-
-	set im2
-}
-
-#****f* annotations.tcl/gcd
-# NAME
-#   gcd -- greatest common divisor
-# SYNOPSIS
-#   gcd $u $v
-# FUNCTION
-#   Returns the greatest common divisor of two specified whole numbers.
-# INPUTS
-#   * u -- first number
-#   * v -- second number
-#****
-proc gcd { u v } {
-	expr { $u ? [gcd [expr $v%$u] $u] : $v }
 }
 
 #****f* editor.tcl/xpos
