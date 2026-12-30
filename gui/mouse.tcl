@@ -1519,17 +1519,9 @@ proc button1-release { x y } {
 
 						if { $lx < 0 || $ly < 0 || $lx > $sizex || $ly > $sizey } {
 							set regular false
-						} elseif { "$orig_lx $orig_ly" != "$lx $ly" } {
-							#moving the nodelabel and selectbox assigned to the moving node
-
-							set view_dx [expr { int($dx / $zoom) }]
-							set view_dy [expr { int($dy / $zoom) }]
-
+						} else {
 							setNodeCoords $node_id "$x $y"
-							$main_canvas_elem move "selectmark && $node_id" $view_dx $view_dy
-
 							setNodeLabelCoords $node_id "$lx $ly"
-							$main_canvas_elem move "nodelabel && $node_id" $view_dx $view_dy
 						}
 					}
 				}
