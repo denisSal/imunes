@@ -263,7 +263,12 @@ proc openFile { { no_recent "" } } {
 
 			set autorearrange_enabled 1
 		}
-		setToRunning_gui "curcanvas" [lindex $canvas_list 0]
+		set canvas_id [getOption_gui "current_canvas"]
+		if { $canvas_id ni $canvas_list } {
+			set canvas_id [lindex $canvas_list 0]
+		}
+
+		setToRunning_gui "curcanvas" $canvas_id
 	}
 
 	applyOptionsToGUI
@@ -689,6 +694,13 @@ proc saveFile { selected_file } {
 				warning 0 Dismiss
 
 			return
+		}
+
+		set canvas_id [getFromRunning_gui "curcanvas"]
+		if { $canvas_id == [lindex [getFromRunning_gui "canvas_list"] 0] } {
+			unsetOption_gui "current_canvas"
+		} else {
+			setOption_gui "current_canvas" $canvas_id
 		}
 
 		saveCfgJson $current_file
