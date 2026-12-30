@@ -150,8 +150,10 @@ set selectedIfc ""
 global isOSmac_gui
 if { $isOSmac_gui } {
 	set rightClick "<Button-2>"
+	set pan_button 3
 } else {
 	set rightClick "<Button-3>"
+	set pan_button 2
 }
 
 global status_line_priority
@@ -1353,49 +1355,28 @@ foreach annotation_type $all_annotation_types {
 
 $main_canvas_elem bind text <KeyPress> "textInsert %A"
 $main_canvas_elem bind text <Return> "textInsert \\n"
-$main_canvas_elem bind node $rightClick "button3node %x %y"
-$main_canvas_elem bind nodelabel $rightClick "button3node %x %y"
-$main_canvas_elem bind node_running $rightClick "button3node %x %y"
-$main_canvas_elem bind link $rightClick "button3link %x %y"
-$main_canvas_elem bind linklabel $rightClick "button3link %x %y"
 
 $main_canvas_elem bind route <Any-Enter> "anyLeave"
 $main_canvas_elem bind route <Any-Leave> "anyLeave"
 $main_canvas_elem bind showCfgPopup <Any-Leave> "anyLeave"
 $main_canvas_elem bind text <Any-Leave> "anyLeave"
 
-foreach annotation_type $all_annotation_types {
-	$main_canvas_elem bind $annotation_type $rightClick "button3annotation $annotation_type %x %y"
-}
-
 $main_canvas_elem bind selectmark <Any-Enter> "selectmarkEnter %x %y"
 $main_canvas_elem bind selectmark <Any-Leave> "selectmarkLeave %x %y"
 
-$main_canvas_elem bind background $rightClick "button3background %x %y"
-$main_canvas_elem bind grid $rightClick "button3grid %x %y"
-
-if { $isOSmac_gui } {
-	bind .bottom.zoom <Control-Button-1> "selectZoomPopupMenu %X %Y"
-	$main_canvas_elem bind node <Control-Button-1> "button3node %x %y"
-	$main_canvas_elem bind nodelabel <Control-Button-1> "button3node %x %y"
-	$main_canvas_elem bind node_running <Control-Button-1> "button3node %x %y"
-	$main_canvas_elem bind link <Control-Button-1> "button3link %x %y"
-	$main_canvas_elem bind linklabel <Control-Button-1> "button3link %x %y"
-
-	foreach annotation_type $all_annotation_types {
-		$main_canvas_elem bind $annotation_type <Control-Button-1> "button3annotation $annotation_type %x %y"
-	}
-
-	$main_canvas_elem bind background <Control-Button-1> "button3background %x %y"
-	$main_canvas_elem bind grid <Control-Button-1> "button3grid %x %y"
-}
-
 $main_canvas_elem bind point <Any-Enter> "pointEnter"
-$main_canvas_elem bind point $rightClick "removePointGUI"
 $main_canvas_elem bind point <Any-Leave> "$main_canvas_elem config -cursor left_ptr"
 
 bind $main_canvas_elem <1> "button1 %x %y none"
-bind $main_canvas_elem <Control-Button-1> "button1 %x %y ctrl"
+bind $main_canvas_elem $rightClick "button3 %x %y"
+if { $isOSmac_gui } {
+	bind .bottom.zoom <Control-Button-1> "selectZoomPopupMenu %X %Y"
+	bind $main_canvas_elem <Control-Button-1> "button3 %x %y"
+	bind $main_canvas_elem <Command-Button-1> "button1 %x %y ctrl"
+} else {
+	bind $main_canvas_elem <Control-Button-1> "button1 %x %y ctrl"
+}
+
 bind $main_canvas_elem <Alt-Button-1> "button1 %x %y alt"
 bind $main_canvas_elem <B1-Motion> "button1-motion %x %y"
 bind $main_canvas_elem <B1-ButtonRelease> "button1-release %x %y"
@@ -1420,9 +1401,9 @@ bind . <KeyRelease> {
 }
 
 # Scrolling and panning support
-bind $main_canvas_elem <2> "$main_canvas_elem scan mark %x %y; set grid_coord_visible \[addToList \$grid_coord_visible \"move\"\]; redrawGrid"
-bind $main_canvas_elem <B2-ButtonRelease> "set grid_coord_visible \[removeFromList \$grid_coord_visible \"move\"\]; redrawGrid"
-bind $main_canvas_elem <B2-Motion> "$main_canvas_elem scan dragto %x %y 1; redrawGrid"
+bind $main_canvas_elem <Button-$pan_button> "$main_canvas_elem scan mark %x %y; set grid_coord_visible \[addToList \$grid_coord_visible \"move\"\]; redrawGrid"
+bind $main_canvas_elem <B$pan_button-ButtonRelease> "set grid_coord_visible \[removeFromList \$grid_coord_visible \"move\"\]; redrawGrid"
+bind $main_canvas_elem <B$pan_button-Motion> "$main_canvas_elem scan dragto %x %y 1; redrawGrid"
 bind $main_canvas_elem <4> "$main_canvas_elem yview scroll -1 units; redrawGrid"
 bind $main_canvas_elem <5> "$main_canvas_elem yview scroll 1 units; redrawGrid"
 bind $main_canvas_elem <Shift-4> "$main_canvas_elem xview scroll -1 units; redrawGrid"

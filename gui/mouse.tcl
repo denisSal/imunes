@@ -1952,20 +1952,41 @@ proc getGridClosestObject { x y } {
 	return ""
 }
 
-proc button3grid { x y } {
+proc button3 { x y } {
 	global main_canvas_elem all_annotation_types
 
-	set canvas_object [getGridClosestObject $x $y]
-	set object_tags [$main_canvas_elem gettags $canvas_object]
-
-	set object_type [lindex $object_tags 0]
-	if { $object_type == "background" } {
-		return [button3background $x $y]
+	lassign [$main_canvas_elem gettags current] object_type object_id
+	if { $object_type == "grid" } {
+		# The grid can be drawn above annotations.
+		set canvas_object [getGridClosestObject $x $y]
+		lassign [$main_canvas_elem gettags $canvas_object] object_type object_id
 	}
 
-	if { $object_type in $all_annotation_types } {
-		# annotation_id is at index 1
-		return [button3annotation $object_type $x $y [lindex $object_tags 1]]
+	switch -- $object_type {
+		"background" {
+			button3background $x $y
+		}
+
+		"node" -
+		"nodelabel" -
+		"node_running" {
+			button3node $x $y
+		}
+
+		"link" -
+		"linklabel" {
+			button3link $x $y
+		}
+
+		"point" {
+			removePointGUI
+		}
+
+		default {
+			if { $object_type in $all_annotation_types } {
+				button3annotation $object_type $x $y $object_id
+			}
+		}
 	}
 }
 
