@@ -585,6 +585,51 @@ set node_help_strings {
 
 	"<<LEVEL1>><<*>>Node label<<*>>" \
 "<<BULLET_EXP>>Drag the label to reposition it independently of the node. Use View to show or hide all node labels."
+
+	"<<LEVEL1>><<*>>Node icon<<*>>" \
+"<<BULLET_EXP>>Choose an image for the selected nodes or restore the default icon for each node type."
+
+	"<<LEVEL1>><<*>>Create link to<<*>>" \
+"<<BULLET_EXP>>Choose a destination node by canvas. IMUNES creates interfaces for the new link."
+
+	"<<LEVEL1>><<*>>Connect interface<<*>>" \
+"<<BULLET_EXP>>Choose an available interface on each end of the link, or create a new interface."
+
+	"<<LEVEL1>><<*>>Delete nodes<<*>>" \
+"<<BULLET_EXP>>Delete the selected nodes and their links, including the connected interfaces on neighboring nodes."
+
+	"<<LEVEL1>><<*>>Keep peer interfaces<<*>>" \
+"<<BULLET_EXP>>Delete the selected nodes and links while keeping the interfaces on the remaining nodes for later use."
+
+	"<<LEVEL1>><<*>>Automatic node execution<<*>>" \
+"<<BULLET_EXP>>Choose whether IMUNES starts the selected nodes automatically when the experiment starts."
+
+	"<<LEVEL1>><<*>>Transform to<<*>>" \
+"<<BULLET_EXP>>Change the selected node type. Check the interfaces and routing settings after the change."
+
+	"<<LEVEL1>><<*>>Node execution<<*>>" \
+"<<BULLET_EXP>>Start, stop or restart selected nodes while the rest of the experiment continues running."
+
+	"<<LEVEL1>><<*>>Apply node configuration<<*>>" \
+"<<BULLET_EXP>>Apply, remove or reapply the node configuration on the running system."
+
+	"<<LEVEL1>><<*>>Apply interface configuration<<*>>" \
+"<<BULLET_EXP>>Apply, remove or reapply the interface settings on the running node."
+
+	"<<LEVEL1>><<*>>Node settings<<*>>" \
+"<<BULLET_EXP>>Import the running configuration or remove IPv4 or IPv6 addresses from the selected nodes."
+
+	"<<LEVEL1>><<*>>Interface settings<<*>>" \
+"<<BULLET_EXP>>Choose an interface to change its settings."
+
+	"<<LEVEL1>><<*>>Shell window<<*>>" \
+"<<BULLET_EXP>>Open a terminal on the running node using one of its available shells."
+
+	"<<LEVEL1>><<*>>Capture traffic<<*>>" \
+"<<BULLET_EXP>>Choose an interface to inspect the packets passing through it with Wireshark or tcpdump."
+
+	"<<LEVEL1>><<*>>Running node indicator<<*>>" \
+"<<BULLET_EXP>>This mark shows that the node is running. It does not report whether individual services are ready."
 }
 lappend array_names "node"
 

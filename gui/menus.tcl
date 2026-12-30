@@ -36,6 +36,7 @@ proc menu_addSeparator { node_id root_menu } {
 proc menu_mergeNodes { node_id root_menu } {
 	global available_menus
 	lappend available_menus "menu_mergeNodes"
+	attachHelp "$root_menu,Merge" "Merge link"
 
 	#
 	# Merge two pseudo nodes / links
@@ -57,6 +58,7 @@ proc menu_mergeNodes { node_id root_menu } {
 proc menu_selectAdjacent { node_id root_menu } {
 	global available_menus
 	lappend available_menus "menu_selectAdjacent"
+	attachHelp "$root_menu,Select adjacent" "Select adjacent nodes"
 
 	#
 	# Select adjacent
@@ -78,12 +80,15 @@ proc menu_configureNode { node_id root_menu } {
 		"Configure" \
 		"nodeConfigGUI $node_id" \
 		"true"
-	attachHelp ".button3menu,Configure" "Node Configure"
+	attachHelp "$root_menu,Configure" "Node Configure"
 }
 
 proc menu_nodeIcons { node_id root_menu } {
 	global available_menus
 	lappend available_menus "menu_nodeIcons"
+	attachHelp "$root_menu,Node icon" "Node icon"
+	attachHelp "$root_menu.icon,Change node icon" "Node icon"
+	attachHelp "$root_menu.icon,Set default icon" "Node icon"
 
 	#
 	# Node icon preferences
@@ -108,6 +113,7 @@ proc menu_nodeIcons { node_id root_menu } {
 proc menu_createLink { node_id root_menu } {
 	global available_menus
 	lappend available_menus "menu_createLink"
+	attachHelp "$root_menu,Create link to" "Create link to"
 
 	#
 	# Create a new link - can be between different canvases
@@ -198,6 +204,7 @@ proc menu_createLink { node_id root_menu } {
 proc menu_connectIface { node_id root_menu } {
 	global available_menus
 	lappend available_menus "menu_connectIface"
+	attachHelp "$root_menu,Connect interface" "Connect interface"
 
 	#
 	# Connect interface - can be between different canvases
@@ -282,6 +289,7 @@ proc menu_connectIface { node_id root_menu } {
 proc menu_moveTo { node_id root_menu } {
 	global available_menus
 	lappend available_menus "menu_moveTo"
+	attachHelp "$root_menu,Move to" "Move to canvas"
 
 	#
 	# Move to another canvas
@@ -310,6 +318,7 @@ proc menu_moveTo { node_id root_menu } {
 proc menu_deleteSelection { node_id root_menu } {
 	global available_menus
 	lappend available_menus "menu_deleteSelection"
+	attachHelp "$root_menu,Delete" "Delete nodes"
 
 	#
 	# Delete selection
@@ -327,6 +336,7 @@ proc menu_deleteSelection { node_id root_menu } {
 proc menu_deleteSelectionKeepIfaces { node_id root_menu } {
 	global available_menus
 	lappend available_menus "menu_deleteSelectionKeepIfaces"
+	attachHelp "$root_menu,Delete (keep interfaces)" "Keep peer interfaces"
 
 	#
 	# Delete selection (keep linked interfaces)
@@ -344,6 +354,8 @@ proc menu_deleteSelectionKeepIfaces { node_id root_menu } {
 proc menu_autoExecute { node_id root_menu } {
 	global available_menus
 	lappend available_menus "menu_autoExecute"
+	attachHelp "$root_menu,Enable auto execute" "Automatic node execution"
+	attachHelp "$root_menu,Disable auto execute" "Automatic node execution"
 
 	#
 	# Enable/disable 'auto execute'
@@ -369,6 +381,7 @@ proc menu_autoExecute { node_id root_menu } {
 proc menu_transformTo { node_id root_menu } {
 	global available_menus
 	lappend available_menus "menu_transformTo"
+	attachHelp "$root_menu,Transform to" "Transform to"
 
 	#
 	# Transform
@@ -395,6 +408,7 @@ proc menu_transformTo { node_id root_menu } {
 proc menu_services { node_id root_menu } {
 	global available_menus
 	lappend available_menus "menu_services"
+	attachHelp "$root_menu,Services" "Services"
 
 	#
 	# Services menu
@@ -438,6 +452,9 @@ proc menu_services { node_id root_menu } {
 proc menu_nodeExecute { node_id root_menu } {
 	global available_menus
 	lappend available_menus "menu_nodeExecute"
+	attachHelp "$root_menu,Node execution" "Node execution"
+	attachHelp "$root_menu,Node configuration" "Apply node configuration"
+	attachHelp "$root_menu,Ifaces configuration" "Apply interface configuration"
 
 	set tmp_command [list apply {
 		{ action } {
@@ -587,6 +604,10 @@ proc menu_nodeExecute { node_id root_menu } {
 proc menu_nodeSettings { node_id root_menu } {
 	global available_menus
 	lappend available_menus "menu_nodeSettings"
+	attachHelp "$root_menu,Settings" "Node settings"
+	attachHelp "$root_menu.sett,Import Running Configuration" "Node settings"
+	attachHelp "$root_menu.sett,Remove IPv4 addresses" "Node settings"
+	attachHelp "$root_menu.sett,Remove IPv6 addresses" "Node settings"
 
 	set menu_enabled [expr {
 		[getFromRunning "oper_mode"] == "exec"
@@ -630,6 +651,7 @@ proc menu_ifacesSettings { node_id root_menu } {
 	global possible_loop possible_vlan_loop
 	global available_menus
 	lappend available_menus "menu_ifacesSettings"
+	attachHelp "$root_menu,Interface settings" "Interface settings"
 
 	set menu_enabled [expr {
 		[getFromRunning "oper_mode"] == "exec"
@@ -751,6 +773,7 @@ proc menu_ifacesSettings { node_id root_menu } {
 proc menu_shellSelection { node_id root_menu } {
 	global available_menus
 	lappend available_menus "menu_shellSelection"
+	attachHelp "$root_menu,Shell window" "Shell window"
 
 	set all_shells [invokeNodeProc $node_id "shellcmds"]
 
@@ -788,6 +811,7 @@ proc menu_shellSelection { node_id root_menu } {
 proc menu_wiresharkNode { node_id root_menu } {
 	global available_menus
 	lappend available_menus "menu_wiresharkNode"
+	attachHelp "$root_menu,Wireshark" "Capture traffic"
 
 	#
 	# Wireshark
@@ -809,6 +833,7 @@ proc menu_wiresharkNode { node_id root_menu } {
 proc menu_tcpdumpNode { node_id root_menu } {
 	global available_menus
 	lappend available_menus "menu_tcpdumpNode"
+	attachHelp "$root_menu,tcpdump" "Capture traffic"
 
 	#
 	# tcpdump
@@ -822,6 +847,7 @@ proc menu_tcpdumpNode { node_id root_menu } {
 proc menu_wiresharkIfaces { node_id root_menu } {
 	global available_menus isOSlinux
 	lappend available_menus "menu_wiresharkIfaces"
+	attachHelp "$root_menu,Wireshark" "Capture traffic"
 
 	set menu_enabled [expr {
 		[isRunningNode $node_id]
@@ -889,6 +915,7 @@ proc menu_wiresharkIfaces { node_id root_menu } {
 proc menu_tcpdumpIfaces { node_id root_menu } {
 	global available_menus isOSlinux
 	lappend available_menus "menu_tcpdumpIfaces"
+	attachHelp "$root_menu,tcpdump" "Capture traffic"
 
 	set menu_enabled [expr {
 		[isRunningNode $node_id]
