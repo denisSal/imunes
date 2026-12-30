@@ -53,10 +53,10 @@ proc addAnnotation { annotation_id type } {
 #   * annotation_id -- existing annotation
 #****
 proc deleteAnnotation { annotation_id } {
+	set curcanvas [getAnnotationCanvas $annotation_id]
 	setToRunning_gui "annotation_list" [removeFromList [getFromRunning_gui "annotation_list"] $annotation_id]
 	cfgUnset "gui" "annotations" $annotation_id
 
-	set curcanvas [getFromRunning_gui "curcanvas"]
 	set new_order [removeFromList [getCanvasAnnotationOrder $curcanvas] $annotation_id]
 	if { $new_order == "grid" } {
 		cfgUnset "gui" "canvases" $curcanvas "annotation_order"

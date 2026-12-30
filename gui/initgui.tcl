@@ -406,9 +406,8 @@ set tmp_command {
 	}
 
 	set i [lsearch $canvas_list $curcanvas]
-	cfgUnset "gui" "canvases" $curcanvas
-	set canvas_list [getCanvasList]
-	setToRunning_gui "canvas_list" $canvas_list
+	removeCanvas $curcanvas
+	set canvas_list [getFromRunning_gui "canvas_list"]
 	set curcanvas [lindex $canvas_list $i]
 	if { $curcanvas == "" } {
 		set curcanvas [lindex $canvas_list end]

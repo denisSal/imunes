@@ -50,6 +50,13 @@
 #   * canvas_id -- canvas id
 #****
 proc removeCanvas { canvas_id } {
+	# Hidden annotations have no canvas item for selectAllObjects to select.
+	foreach annotation_id [getFromRunning_gui "annotation_list"] {
+		if { [getAnnotationCanvas $annotation_id] == $canvas_id } {
+			deleteAnnotation $annotation_id
+		}
+	}
+
 	removeCanvasBkg $canvas_id
 	setToRunning_gui "canvas_list" [removeFromList [getFromRunning_gui "canvas_list"] $canvas_id]
 	cfgUnset "gui" "canvases" $canvas_id
