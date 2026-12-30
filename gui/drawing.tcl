@@ -2049,6 +2049,25 @@ proc animate {} {
 	}
 }
 
+proc resetCanvasView {} {
+	global main_canvas_elem custom_options default_options
+
+	set default_zoom [dictGet $custom_options "zoom"]
+	if { $default_zoom == "" } {
+		set default_zoom [dict get $default_options "zoom"]
+	}
+
+	setGlobalOption "zoom" $default_zoom
+	redrawAll
+
+	set offset_x [expr {round([$main_canvas_elem canvasx 0])}]
+	set offset_y [expr {round([$main_canvas_elem canvasy 0])}]
+	$main_canvas_elem scan mark 0 0
+	$main_canvas_elem scan dragto $offset_x $offset_y 1
+
+	redrawGrid
+}
+
 #****f* editor.tcl/zoom
 # NAME
 #   zoom -- zoom
