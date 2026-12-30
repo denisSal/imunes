@@ -46,6 +46,40 @@ proc cutSelection {} {
 	deleteSelection
 }
 
+proc copyImageToClipboard { image_id } {
+	if { $image_id == "" || [clipboardGet "gui" "images" $image_id] != {} } {
+		return
+	}
+
+	set image_cfg [cfgGet "gui" "images" $image_id]
+	if { $image_cfg != {} } {
+		dict unset image_cfg "referencedBy"
+		clipboardSet "gui" "images" $image_id $image_cfg
+	}
+}
+
+proc restoreClipboardImages {} {
+	set image_map {}
+	set image_list [lsort -unique [concat [getFromRunning_gui "image_list"] [getImageList]]]
+	dict for {image_id image_cfg} [clipboardGet "gui" "images"] {
+		set existing [cfgGet "gui" "images" $image_id]
+		dict unset existing "referencedBy"
+		if { $existing == $image_cfg } {
+			dict set image_map $image_id $image_id
+
+			continue
+		}
+
+		set new_image_id [newObjectId $image_list "image"]
+		cfgSet "gui" "images" $new_image_id $image_cfg
+		lappendToRunning_gui "image_list" $new_image_id
+		lappend image_list $new_image_id
+		dict set image_map $image_id $new_image_id
+	}
+
+	return $image_map
+}
+
 #****f* copypaste.tcl/copySelection
 # NAME
 #   copySelection -- copy selection
@@ -55,28 +89,10 @@ proc cutSelection {} {
 #   Copies selected nodes.
 #****
 proc copySelection {} {
-	global curcfg
-
 	set selected_nodes [selectedRealNodes]
 	set selected_annotations [selectedAnnotations]
 	if { $selected_nodes == {} && $selected_annotations == {} } {
 		return
-	}
-
-	# clean up old clipboard - remove no longer needed images
-	foreach image_id [getFromRunning_gui "image_list"] {
-		set references [getImageReferences $image_id]
-		foreach reference_id $references {
-			if { [string range $reference_id 0 9] == "clipboard_" } {
-				removeImageReference $image_id $reference_id
-				set references [removeFromList $references $reference_id]
-			}
-		}
-
-		if { $references == "" } {
-			setToRunning_gui "image_list" [removeFromList [getFromRunning_gui "image_list"] $image_id]
-			cfgUnset "gui" "images" $image_id
-		}
 	}
 
 	catch { namespace delete ::cf::clipboard }
@@ -86,13 +102,11 @@ proc copySelection {} {
 
 	clipboardSet "annotation_list" {}
 
-	set curcanvas [getFromRunning_gui "curcanvas"]
 	foreach annotation_id $selected_annotations {
 		clipboardLappend "annotation_list" $annotation_id
 		clipboardSet "gui" "annotations" $annotation_id [cfgGet "gui" "annotations" $annotation_id]
 		if { [getAnnotationType $annotation_id] == "image" } {
-			# don't lose image if we still reference it in the clipboard
-			setImageReference [getAnnotationBkgImage $annotation_id] "clipboard_$annotation_id"
+			copyImageToClipboard [getAnnotationBkgImage $annotation_id]
 		}
 	}
 
@@ -103,14 +117,7 @@ proc copySelection {} {
 		clipboardSet "nodes" $node_id [cfgGet "nodes" $node_id]
 		clipboardSet "gui" "nodes" $node_id [cfgGet "gui" "nodes" $node_id]
 
-		set icon [getNodeCustomIcon $node_id]
-		if { $icon != "" && [clipboardGet "gui" "images" $icon] == {} } {
-			set image_cfg [cfgGet "gui" "images" $icon]
-			if { $image_cfg != {} } {
-				dict unset image_cfg "referencedBy"
-				clipboardSet "gui" "images" $icon $image_cfg
-			}
-		}
+		copyImageToClipboard [getNodeCustomIcon $node_id]
 
 		foreach iface_id [ifcList $node_id] {
 			set peer_id [getIfcPeer $node_id $iface_id]
@@ -159,6 +166,7 @@ proc paste {} {
 		return
 	}
 
+	set image_map [restoreClipboardImages]
 	set all_new_points {}
 	set new_annotations {}
 
@@ -175,8 +183,9 @@ proc paste {} {
 		lappend new_annotations $new_annotation_id
 		set image_id [_getAnnotationBkgImage $annotation_orig_cfg]
 		if { $image_id != "" } {
+			set image_id [dict get $image_map $image_id]
+			setAnnotationBkgImage $new_annotation_id $image_id
 			setImageReference $image_id $new_annotation_id
-			removeImageReference $image_id "clipboard_$annotation_orig_id"
 		}
 
 		setAnnotationCanvas $new_annotation_id $curcanvas
@@ -263,25 +272,6 @@ proc paste {} {
 				}
 			}
 		}
-	}
-
-	# Restore clipboard icons independently of the source project.
-	set image_map {}
-	set image_list [lsort -unique [concat [getFromRunning_gui "image_list"] [getImageList]]]
-	dict for {image_id image_cfg} [clipboardGet "gui" "images"] {
-		set existing [cfgGet "gui" "images" $image_id]
-		dict unset existing "referencedBy"
-		if { $existing == $image_cfg } {
-			dict set image_map $image_id $image_id
-
-			continue
-		}
-
-		set new_image_id [newObjectId $image_list "image"]
-		cfgSet "gui" "images" $new_image_id $image_cfg
-		lappendToRunning_gui "image_list" $new_image_id
-		lappend image_list $new_image_id
-		dict set image_map $image_id $new_image_id
 	}
 
 	# node GUI stuff
