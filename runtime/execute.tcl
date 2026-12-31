@@ -260,21 +260,17 @@ proc createRunningVarsFile { eid } {
 # SYNOPSIS
 #   createExperimentScreenshot $eid
 # FUNCTION
-#   Creates a screenshot for the specified experiment and saves it as an image #   in png format.
+#   Saves the visible canvas for the Attach to experiment dialog.
 # INPUTS
 #   * eid -- experiment id
 #****
 proc createExperimentScreenshot { eid } {
-	global runtimeDir main_canvas_elem
+	global runtimeDir
 
-	set fileName "$runtimeDir/$eid/screenshot.png"
-	set error [catch { eval image create photo screenshot -format window \
-		-data $main_canvas_elem } err]
-	if { $error == 0 } {
-		screenshot write $fileName -format png
-
-		catch { exec magick $fileName -resize 300x210\! $fileName\2 }
-		catch { exec mv $fileName\2 $fileName }
+	try {
+		writeDataToFile "$runtimeDir/$eid/screenshot.png" [experimentPreview] "" 1
+	} on error err {
+		dputs "Could not save preview for experiment $eid: $err"
 	}
 }
 

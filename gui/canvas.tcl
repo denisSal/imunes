@@ -964,7 +964,7 @@ proc printCanvasPage { canvas_id visible } {
 	}
 }
 
-proc canvasPostscript { canvas visible } {
+proc canvasPostscript { canvas visible { preview 0 } } {
 	# Hidden items contribute neither to Tk's bounding box nor to PostScript.
 	set states {}
 	try {
@@ -1012,6 +1012,17 @@ proc canvasPostscript { canvas visible } {
 		set width [expr {$right - $left + 2 * $padding}]
 		set height [expr {$bottom - $top + 2 * $padding}]
 
+		if { $preview } {
+			if { $width * 210 > $height * 300 } {
+				set scale {-pagewidth 300p}
+			} else {
+				set scale {-pageheight 210p}
+			}
+
+			return [$canvas postscript -x $left -y $top -width $width -height $height \
+				-pagex 150p -pagey 105p {*}$scale]
+		}
+
 		# Tk scales uniformly using a single dimension, before rotation.
 		# Fit inside A4 with a 10 mm margin on each side.
 		if { $width * 190 > $height * 277 } {
@@ -1026,6 +1037,35 @@ proc canvasPostscript { canvas visible } {
 		dict for {item state} $states {
 			$canvas itemconfigure $item -state $state
 		}
+	}
+}
+
+proc experimentPreview {} {
+	global main_canvas_elem hasIM
+
+	# Render the canvas independently of any windows covering it.
+	if { [auto_execok gs] != "" } {
+		set page [canvasPostscript $main_canvas_elem 1 1]
+		set command [list gs -q -dSAFER -dBATCH -dNOPAUSE -sDEVICE=png16m \
+			-r72 -g300x210 -dTextAlphaBits=4 -dGraphicsAlphaBits=4 -sOutputFile=- - << $page]
+	} else {
+		# ImageMagick 7 and 6 provide different commands for X11 capture.
+		if { $hasIM } {
+			set command {magick import}
+		} else {
+			set command {import}
+		}
+
+		lappend command -silent -window [winfo id $main_canvas_elem] -resize 300x210 png:-
+	}
+
+	set pipe [open [list | {*}$command] r]
+	try {
+		fconfigure $pipe -translation binary
+
+		return [read $pipe]
+	} finally {
+		close $pipe
 	}
 }
 

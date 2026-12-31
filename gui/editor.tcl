@@ -1224,10 +1224,12 @@ proc resumeAndDestroy {} {
 #****
 proc updateScreenshotPreview { pc image } {
 	$pc delete "preview"
-	if { [file exists $image] } {
-		image create photo screenshot -file $image
+	try {
+		set data [readDataFromFile $image 1]
+		image create photo screenshot -data $data -format png
 		$pc create image 150 105 -image screenshot -tags "preview"
-	} else {
+	} on error err {
+		dputs "Could not load preview from $image: $err"
 		$pc create text 150 100 -text "No screenshot available." -tags "preview"
 	}
 }
