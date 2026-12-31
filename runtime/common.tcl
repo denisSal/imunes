@@ -1303,7 +1303,7 @@ proc writeDataToFile { path data { mode "" } { is_binary "" } } {
 }
 
 # helper func
-proc readDataFromFile { path } {
+proc readDataFromFile { path { binary 0 } } {
 	global remote rcmd
 
 	if { [isNotOk "test -f \"$path\""] } {
@@ -1316,10 +1316,17 @@ proc readDataFromFile { path } {
 		set file_id [open $path r]
 	}
 
-	set data [string trim [read $file_id]]
-	close $file_id
+	try {
+		if { $binary } {
+			fconfigure $file_id -translation binary
 
-	return $data
+			return [read $file_id]
+		}
+
+		return [string trim [read $file_id]]
+	} finally {
+		close $file_id
+	}
 }
 
 proc readRunningVarsFile { eid } {
