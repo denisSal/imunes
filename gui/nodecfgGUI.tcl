@@ -2442,9 +2442,6 @@ proc configGUI_advancedVirtOptions { wi node_id virt_types } {
 }
 
 # advanced generic options
-global cfg_types_dictionary_array
-global cfg_types_array
-
 proc genericOptionsGUI { node_id } {
 	set wi .advanced_options
 
@@ -2597,9 +2594,6 @@ proc saveGenericOptions { notebook } {
 }
 
 # imported files
-lappend cfg_types_dictionary_array "imported_files"
-lappend cfg_types_array "file_content"
-
 proc genericOptionImportedfiles_addElem {} {
 	global genericoptions_imported_files
 
@@ -3011,8 +3005,6 @@ proc genericOptionImportedfiles_save { imported_files { ignore_errors "" } } {
 }
 
 # imported dirs
-lappend cfg_types_dictionary_array "imported_dirs"
-
 proc genericOptionImporteddirs_addElem {} {
 	global genericoptions_imported_dirs
 
@@ -3404,10 +3396,6 @@ proc jailOptionGeneral_save { general { ignore_errors "" } } {
 # /advanced jail options
 
 # advanced docker options
-lappend cfg_types_dictionary_array "volumes_mounts"
-lappend cfg_types_dictionary_array "env_vars"
-lappend cfg_types_dictionary_array "port_forwards"
-
 proc dockerOptionsGUI { node_id } {
 	set wi .advanced_options
 

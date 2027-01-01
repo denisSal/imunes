@@ -16,7 +16,7 @@ addCase "updateNode" "services" {
 	setNodeServices $node_id $new_value
 } "array"
 
-global cfg_types_dictionary_array
+global cfg_types_dictionary_array cfg_types_array
 
 lappend cfg_types_dictionary_array "NODE_CONFIG"
 lappend cfg_types_dictionary_array "IFACES_CONFIG"
@@ -180,6 +180,9 @@ addCase "updateNode" "advanced_options" {
 	}
 } "dictionary"
 
+lappend cfg_types_dictionary_array "imported_files" "imported_dirs"
+lappend cfg_types_array "file_content"
+
 addCase "updateNode_advanced_options" "generic_options" {
 	if { $platform_option_change == "removed" } {
 		setNodeGenericOptions $node_id $platform_option_key ""
@@ -195,6 +198,8 @@ addCase "updateNode_advanced_options" "jail_options" {
 		setNodeJailOptions $node_id $platform_option_key $platform_option_new_value
 	}
 } "inner_dictionary"
+
+lappend cfg_types_dictionary_array "volumes_mounts" "env_vars" "port_forwards"
 
 addCase "updateNode_advanced_options" "docker_options" {
 	if { $platform_option_change == "removed" } {
