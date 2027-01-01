@@ -5,11 +5,15 @@
 ### Description
 IMUNES GUI is a simple Tcl/Tk based management console, allowing for specification and management of virtual network topologies. The emulation execution engine itself operates within the operating system kernel.
 
+![IMUNES topology with routers, switches, servers, a node console and the topology tree](imunes.png)
+
+*IMUNES emulating a network composed of different types of nodes (PCs, hosts, routers, switches...) connected via links.*
+
 ### System requirements (FreeBSD)
 -----------------------
 **Note: Do not use IMUNES with FreeBSD 14.0, as there is a serious bug with UnionFS. FreeBSD 14.1 fixes this issue.**
 
-#### FreeBSD 13/14
+#### FreeBSD 13/14/15
 #### Build requirements:
     # pkg install git-lite gmake
 #### Required ports:
@@ -61,7 +65,7 @@ Note: on some distributions the netem module `sch_netem` required for link confi
 
 -----------------------
 
-#### Debian 12
+#### Debian 12/13
 #### Build requirements:
     # apt install git make
 #### Required packages:
