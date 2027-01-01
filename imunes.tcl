@@ -211,11 +211,7 @@ foreach file_path [glob -directory $ROOTDIR/$LIBDIR/runtime *.tcl] {
 
 setPlatformVariables
 
-global cfg_types_dictionary cfg_types_array cfg_types_inner_dictionary cfg_types_dictionary_array
-set cfg_types_dictionary "gui canvases nodes links annotations images"
-set cfg_types_array {}
-set cfg_types_inner_dictionary {}
-set cfg_types_dictionary_array {}
+initCfgTypes
 
 if { $prepareFlag } {
 	prepareVroot
